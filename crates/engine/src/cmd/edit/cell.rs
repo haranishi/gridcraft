@@ -25,8 +25,7 @@ pub(crate) fn input_to_cell(input: &str, sheet: usize, at: CellRef, wb: &mut gri
         let c = Cell { value: Value::Empty, formula: None, style, py: None };
         return Ok(if c.is_blank() { None } else { Some(c) });
     }
-    let fmt_is_text = wb.styles.get(style).num_fmt.as_str() == "@";
-    if fmt_is_text {
+    if crate::display::is_text_format(wb.styles.get(style).num_fmt.as_str()) {
         return Ok(Some(Cell { value: gridcraft_core::cap_value(Value::text(input)), formula: None, style, py: None }));
     }
     let is_formula = is_formula_input(input);
