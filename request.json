@@ -5,20 +5,24 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
+   "gridcraft-engine"
   ],
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-mcp"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -48,135 +52,49 @@
  ],
  "test": [
   "test",
-  "--no-fail-fast",
   "-p",
   "gridcraft-engine",
-  "-p",
-  "gridcraft-model",
   "--lib",
-  "--",
-  "inserting_",
-  "structural_shifts"
+  "one_copied_cell"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    text.shrink_to_fit();\n",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "only-the-first-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
+   "name": "every-range",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if text.len() > 1 {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "no-room-made-by-the-areas-before",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
+   "name": "empty-cell-copies-nothing",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if range.is_single() {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "last-area-first",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
+   "name": "line-breaks-inside-go-too",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    if range.is_single() && text.len() > 1 {\n        text = text.replace('\\n', \"\");\n    }\n",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "past-the-end",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                let count = count.min(limit.saturating_sub(at));\n",
-   "new": "                let count = count.min(limit);\n",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "formulas-follow-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "push-off-counts-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "push-off-counts-areas-below",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "no-format-from-above",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
-   "new": "                edits.push",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-for-one-row-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-for-one-column-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
-   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-once-per-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
-   "expect": [
-    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
-   ]
-  },
-  {
-   "name": "store-line-itself-stays",
-   "file": "crates/model/src/store.rs",
-   "old": "totals.partition_point(|&(at, _)| at <= line)",
-   "new": "totals.partition_point(|&(at, _)| at < line)",
-   "expect": [
-    "structural_shifts_match_per_cell_shifts"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   }
  ],
- "sha": "073c2376636c95a1963035b2b8e54a9f6646d7f2",
- "name": "insert-areas"
+ "sha": "ebd7ceb8a4a79ef99a0da87c0b9cb09dac8f2267",
+ "name": "copy-one-cell"
 }
