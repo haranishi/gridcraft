@@ -43,118 +43,118 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_painted_format_unlocks"
+  "autosum"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
-   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        let held",
+   "new": "    if sel.is_full_cols() && false {\n        let held",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |_: Lock, c: Lock| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]);",
+   "name": "not-for-all-cells",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        let held",
+   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        let held",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, _: Lock| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]);",
+   "name": "one-value-as-a-row",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "if sel.start.row == sel.end.row {",
+   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "lines-on-their-own",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| (r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1])) || (c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]));",
+   "name": "one-row-too-far",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        sel.end.row = last;",
+   "new": "        sel.end.row = last + 2;",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "column-outranks-row",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1]);",
+   "name": "whole-sheet-counts",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let Some(last) = held.chain(spilled).chain([used.end.row]).max() else {",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "was-unlocked-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| !r.1.or(c.1).unwrap_or(default[1]);",
+   "name": "formats-count",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": ".filter(|(_, cell)| cell.has_content()).map(|(c, _)| c.row);",
+   "new": ".map(|(c, _)| c.row);",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "unformatted-always-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
-   "new": "u64::from(all)",
+   "name": "empty-column-is-totalled",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let Some(last) = held.chain(spilled).max().or(Some(used.end.row)) else {",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "unformatted-never-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
-   "new": "u64::from(all).saturating_sub(u64::MAX)",
+   "name": "spilled-columns-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
+   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "default-always-locked",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
-   "new": "[old.0, new.0].map(|_| true)",
+   "name": "spilled-rows-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let _ = spilled;\n        let Some(last) = held.max() else {",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "own-formats-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
-   "new": "let _ = had;\n    unlocked > 0",
+   "name": "empty-spilled-rows-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "sh.spill.keys().filter(|c| sel.contains(**c)).map(|c| c.row)",
+   "new": "sh.spill.iter().filter(|(c, v)| sel.contains(**c) && !v.is_empty()).map(|(c, _)| c.row)",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "format-that-is-gone-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
-   "new": "let _ = had;\n    unlocked > new.1.cells.iter().filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
+   "name": "empty-spilled-cell-is-free",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "sh.value(c).is_empty() && !sh.spill.contains_key(&c)",
+   "new": "sh.value(c).is_empty()",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "every-cell-had-a-format",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
-   "new": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).count() as u64",
+   "name": "nothing-is-an-undo-step",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "selection_totals(sh, sel, &func)?.filter(|w| !w.is_empty())",
+   "new": "selection_totals(sh, sel, &func)?",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   }
  ],
- "sha": "55322a88dcd7a80ef73c1552c9d6779774b89b69",
- "name": "line-locks"
+ "sha": "2092b0ffef3e1ab1dfd323f1b8e0df6c6fc722a9",
+ "name": "sum-lines"
 }
