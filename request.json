@@ -49,48 +49,9 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "one_copied_cell"
+  "gridcraft-ui-egui"
  ],
- "breaks": [
-  {
-   "name": "original",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
-   "new": "    text.shrink_to_fit();\n",
-   "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
-   ]
-  },
-  {
-   "name": "every-range",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "if range.is_single() && text.len() > 1 {",
-   "new": "if text.len() > 1 {",
-   "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
-   ]
-  },
-  {
-   "name": "empty-cell-copies-nothing",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "if range.is_single() && text.len() > 1 {",
-   "new": "if range.is_single() {",
-   "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
-   ]
-  },
-  {
-   "name": "line-breaks-inside-go-too",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
-   "new": "    if range.is_single() && text.len() > 1 {\n        text = text.replace('\\n', \"\");\n    }\n",
-   "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
-   ]
-  }
- ],
- "sha": "f79e264e08f52c78b505b821769bc9ca77c066af",
- "name": "copy-one-cell"
+ "breaks": [],
+ "sha": "4a6b8d00bd721505201b611e057d15ae170f30c8",
+ "name": "host-save"
 }
