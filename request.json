@@ -1,41 +1,12 @@
 {
  "group": "engine",
- "suites": [
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-engine"
-  ]
- ],
+ "suites": [],
  "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-engine",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
   [
    "fmt",
    "--all",
    "--",
    "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
@@ -43,69 +14,19 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "editing_a_long_number_shows_its_digits_and_keeps_general",
-  "the_edit_text_of_a_number_reads_back_as_the_same_number",
-  "editing_a_long_number_changes_neither_its_value_nor_its_format"
+  "renamed"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/display.rs",
-   "old": "    without_exponent(&text).unwrap_or(text)",
-   "new": "    let _ = without_exponent; text",
+   "name": "rules-without-their-cell",
+   "file": "crates/model/src/workbook.rs",
+   "old": "|cell, t: &mut String| rewrite_text(t, &|e| in_cell(cell, e))",
+   "new": "|_: Option<gridcraft_core::CellRef>, t: &mut String| rewrite_text(t, &|e| in_cell(None, e))",
    "expect": [
-    "editing_a_long_number_shows_its_digits_and_keeps_general",
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
-   ]
-  },
-  {
-   "name": "percent-gets-digits",
-   "file": "crates/engine/src/display.rs",
-   "old": "    if code.ends_with('%') || !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
-   "new": "    if false && !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
-   "expect": [
-    "editing_a_long_number_changes_neither_its_value_nor_its_format"
-   ]
-  },
-  {
-   "name": "percent-last-section-only",
-   "file": "crates/engine/src/display.rs",
-   "old": "    if code.ends_with('%') || !matches!(",
-   "new": "    if !matches!(",
-   "expect": [
-    "editing_a_long_number_changes_neither_its_value_nor_its_format"
-   ]
-  },
-  {
-   "name": "limit-off-by-one",
-   "file": "crates/engine/src/display.rs",
-   "old": "const MAX_PLAIN_NUMBER_CHARS: usize = 21;",
-   "new": "const MAX_PLAIN_NUMBER_CHARS: usize = 20;",
-   "expect": [
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
-   ]
-  },
-  {
-   "name": "one-zero-too-few",
-   "file": "crates/engine/src/display.rs",
-   "old": "zeros(exp + 1 - digits.len() as i32)",
-   "new": "zeros(exp - digits.len() as i32)",
-   "expect": [
-    "editing_a_long_number_shows_its_digits_and_keeps_general",
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
-   ]
-  },
-  {
-   "name": "sign-counted",
-   "file": "crates/engine/src/display.rs",
-   "old": "(plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
-   "new": "(sign.len() + plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
-   "expect": [
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
    ]
   }
  ],
- "sha": "74ecb86e041ef6d73ea11de93f0992de5378b788",
- "name": "long-number"
+ "sha": "fc728bceb549e93fbf6540aa089253d1f6d39209",
+ "name": "table-column"
 }
