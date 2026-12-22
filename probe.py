@@ -23,7 +23,7 @@ def errors(out, most=60):
     """The compiler's errors and the panics, without the noise."""
     keep, lines = [], out.splitlines()
     for i, l in enumerate(lines):
-        if re.match(r'(error|warning: unused)', l) or 'panicked at' in l or l.startswith('Diff in'):
+        if l.startswith('error') or 'panicked at' in l or l.startswith('Diff in'):
             keep += lines[i:i + 9]
         if len(keep) > most:
             break
