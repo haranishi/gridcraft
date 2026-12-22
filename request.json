@@ -43,64 +43,109 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "autosum"
+  "a_table_of_whole"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),",
-   "new": "Some(Json::String(_)) => (d.wb.active_sheet(), target_range(s, p)?),",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if false\n",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "unknown-sheet",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),",
-   "new": "Some(Json::String(_)) => (target_sheet(s, p).unwrap_or(d.wb.active_sheet()), target_range(s, p)?),",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_cols()\n",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "one-cell",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "json!({\"sheet\": sheet, \"cell\": at.a1(), \"input\": text})",
-   "new": "json!({\"cell\": at.a1(), \"input\": text})",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_rows()\n",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "reads-the-active-sheet",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
-   "new": "    let sh = d.wb.active().ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
+   "name": "every-selection",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.count() > 0\n",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "typed-into-the-active-cell",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "if p.get(\"range\").is_some_and(|r| !r.is_null()) {",
-   "new": "if false && p.get(\"range\").is_some_and(|r| !r.is_null()) {",
+   "name": "far-edges-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "r.end = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r).end;",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "number-is-the-selection",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),\n        Some(v) => return Err(bad(\"range\", format!(\"must be text such as \\\"A1:B2\\\", not `{v}`\"))),\n",
-   "new": "        Some(_) => (target_sheet(s, p)?, target_range(s, p)?),\n",
+   "name": "formatted-cells-count",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".filter(|(_, cell)| cell.has_content())",
+   "new": "",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "ends-with-the-sheet",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "drop((held, spilled));\n        r = sh.used_range().and_then(|u| r.intersection(&u)).unwrap_or(r);",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "spilled-values-forgotten",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "drop(spilled);\n        r = held.map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "headers-alone-are-data",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".is_text()) && r.start.row < last_row)",
+   "new": ".is_text()) && r.height() > 1)",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "one-row-is-headers",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".is_text()) && r.start.row < last_row)",
+   "new": ".is_text()) && r.start.row <= last_row)",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "no-row-for-the-data",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if header && r.height() == 1 {\n",
+   "new": "    if false && header && r.height() == 1 {\n",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   }
  ],
- "sha": "90ea846c9029360327e177cc27bdfadc2812da86",
- "name": "sum-sheet"
+ "sha": "161b1cc6f6b675843c9ed02efa2c0ecfc85eb158",
+ "name": "subtotal-lines"
 }
