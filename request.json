@@ -104,8 +104,8 @@
   {
    "name": "replace-silent",
    "file": "crates/ui-egui/src/dialogs/find.rs",
-   "old": "Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),",
-   "new": "Err(_) => {}",
+   "old": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),\n",
+   "new": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(_) => {}\n",
    "expect": [
     "refused_clicks::a_refused_click_says_why"
    ]
@@ -120,6 +120,6 @@
    ]
   }
  ],
- "sha": "47ed8123234af1edb313d5d4c3fd07600658b912",
+ "sha": "0143bbbdad910262383ed14b2ce84618da6ba67f",
  "name": "say-why"
 }
