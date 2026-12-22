@@ -1,33 +1,115 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
   [
    "fmt",
    "--all",
    "--",
    "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx"
+  "gridcraft-engine",
+  "--lib",
+  "protected_sheet"
  ],
- "breaks": [],
- "sha": "39b123a78168118bf3cc1f7cbd2b5fa19c5d368d",
- "name": "sheet-name"
+ "breaks": [
+  {
+   "name": "clear-formats-unchecked",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if what == \"formats\" {\n        super::refuse_unless_allowed(s, sheet, \"Formatting cells\", |p| p.format_cells)?;\n    }\n",
+   "new": "",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "painter-unchecked",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        super::refuse_unless_allowed(s, dest_sheet, \"Formatting cells\", |p| p.format_cells)?;\n",
+   "new": "",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "paste-formats-unchecked",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::Formats && !link {",
+   "new": "if false {",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "paste-widths-unchecked",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "} else if what == What::ColumnWidths {",
+   "new": "} else if false {",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "paste-widths-by-the-cells-permission",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "\"Formatting columns\", |p| p.format_columns",
+   "new": "\"Formatting columns\", |p| p.format_cells",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "every-paste-checked",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::Formats && !link {",
+   "new": "if what != What::ColumnWidths && !link {",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  },
+  {
+   "name": "fill-formats-unchecked",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "    if matches!(mode, crate::fill::FillMode::Formats) {\n        crate::cmd::refuse",
+   "new": "    if false {\n        crate::cmd::refuse",
+   "expect": [
+    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+   ]
+  }
+ ],
+ "sha": "4495bb1eece192bdc81700f0de11feec38a81131",
+ "name": "protect-formats"
 }
