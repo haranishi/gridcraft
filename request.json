@@ -1,11 +1,11 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
@@ -13,8 +13,6 @@
    "clippy",
    "-p",
    "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -43,40 +41,66 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "fill_options_button"
+  "gridcraft-engine",
+  "--lib",
+  "values_pasted_into"
  ],
  "breaks": [
   {
-   "name": "the-fill-stays-undone",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "            let _ = app.run(\"edit.redo\", json!({}));\n",
-   "new": "",
+   "name": "paste-original",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |_: &gridcraft_model::Sheet| Cell::default();",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "the-selection-is-lost",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "            let _ = app.run(\"selection.set\", json!({\"range\": tag.target.a1(), \"active\": tag.src.start.a1()}));\n",
-   "new": "",
+   "name": "paste-column-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.cols.get(&dest.col).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "the-button-goes-away",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "        set_fill_tag(app, tag.src, tag.target);\n",
-   "new": "",
+   "name": "paste-row-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.rows.get(&dest.row).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "paste-takes-the-source-place",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(sc), ..Cell::default() };",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "fill-original",
+   "file": "crates/engine/src/fill.rs",
+   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
+   "new": "let style = if mode == FillMode::ValuesOnly { sh.cell(*t).map(|c| c.style).unwrap_or_default() } else { cell.style };",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "fill-brings-the-format",
+   "file": "crates/engine/src/fill.rs",
+   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
+   "new": "let style = cell.style;",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   }
  ],
- "sha": "8ef5a17c7f7a3fc0ad2215c3a08c34f6b5816988",
- "name": "protect-formats"
+ "sha": "0752cb615e9b17e1311ec23049655a0647a552e7",
+ "name": "values-format"
 }
