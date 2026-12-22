@@ -5,12 +5,20 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -42,61 +50,72 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--test",
-  "it",
-  "--",
-  "sheet_copy_tables"
+  "--lib",
+  "renamed"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "            let tables = crate::cmd::insert::table::own_copied_tables(&cx.wb, i, &mut sh);\n",
-   "new": "            let tables = crate::cmd::insert::table::own_copied_tables(&cx.wb, i, &mut sh);\n            sh.tables.clear();\n            let tables: Vec<crate::cmd::insert::table::CopiedTable> = tables.into_iter().take(0).collect();\n",
+   "edits": [
+    {
+     "file": "crates/engine/src/tables.rs",
+     "old": "    cx.wb.rewrite_references(&|host, e| rename(host.sheet, host.cell, e));\n    crate::cmd::edit::rewrite_python_refs(&mut cx.wb, &|_, e| rename(None, None, e))?;\n",
+     "new": "    for i in 0..cx.wb.sheets.len() {\n        let formulas: Vec<(CellRef, std::sync::Arc<Formula>)> =\n            cx.wb.sheets.get(i).map(|s| s.cells.iter().filter_map(|(c, x)| x.formula.clone().map(|f| (c, f))).collect()).unwrap_or_default();\n        for (c, f) in formulas {\n            let Some(e) = f.expr() else { continue };\n            let ne = rename(Some(i), Some(c), e.clone());\n            if ne != e && let Some(cell) = cx.wb.sheet_mut(i).and_then(|s| s.cells.get_mut(c)) {\n                cell.formula = Some(std::sync::Arc::new(Formula::from_expr(ne)));\n            }\n        }\n    }\n"
+    },
+    {
+     "file": "crates/engine/src/tables.rs",
+     "old": "if sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
+     "new": "if table.is_empty() && sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {"
+    },
+    {
+     "file": "crates/engine/src/cmd/insert/table.rs",
+     "old": "sh.slicers.iter_mut().filter(|sl| sl.table.eq_ignore_ascii_case(&old))",
+     "new": "sh.slicers.iter_mut().filter(|sl| sl.table.eq_ignore_ascii_case(&old)).take(0)"
+    }
+   ],
    "expect": [
-    "a_copied_sheet_calculates_and_filters_its_own_table",
-    "everything_on_the_copy_names_the_copied_table",
-    "copied_tables_get_free_valid_names_and_ids",
-    "a_copied_table_is_saved_as_a_table_of_its_own"
+    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references",
+    "an_array_formula_over_a_renamed_column_stays_an_array_formula",
+    "a_slicer_follows_its_renamed_table_and_column"
    ]
   },
   {
-   "name": "every-sheet-retargeted",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "if host.sheet == Some(at) { retarget(e) } else { e }",
-   "new": "if host.sheet.is_some() { retarget(e) } else { e }",
+   "name": "column-of-the-slicer-kept",
+   "file": "crates/engine/src/tables.rs",
+   "old": "if sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
+   "new": "if table.is_empty() && sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
    "expect": [
-    "everything_on_the_copy_names_the_copied_table"
+    "a_slicer_follows_its_renamed_table_and_column"
    ]
   },
   {
-   "name": "names-ignored",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".chain(wb.names.iter().map(|n| n.name.to_lowercase()))",
+   "name": "unqualified-reads-any-table-of-the-sheet",
+   "file": "crates/engine/src/tables.rs",
+   "old": "cell.is_some_and(|c| range.contains(c))",
+   "new": "cell.is_some_and(|_| range.width() > 0)",
+   "expect": [
+    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
+   ]
+  },
+  {
+   "name": "rules-without-their-cell",
+   "file": "crates/model/src/workbook.rs",
+   "old": "rewrite_text(t, &|e| in_cell(cell, e))",
+   "new": "rewrite_text(t, &|e| in_cell(cell.filter(|_| false), e))",
+   "expect": [
+    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
+   ]
+  },
+  {
+   "name": "python-kept",
+   "file": "crates/engine/src/tables.rs",
+   "old": "    crate::cmd::edit::rewrite_python_refs(&mut cx.wb, &|_, e| rename(None, None, e))?;\n",
    "new": "",
    "expect": [
-    "copied_tables_get_free_valid_names_and_ids"
-   ]
-  },
-  {
-   "name": "shadowed-name-taken-for-the-table",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "let shadowed = wb.name(&old, from).is_some();",
-   "new": "let shadowed = false && wb.name(&old, from).is_some();",
-   "expect": [
-    "a_name_spelled_like_the_copied_table_is_left_alone"
-   ]
-  },
-  {
-   "name": "query-duplicated",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "(t.table_type, t.connection_id, t.query_table) = (None, None, None);",
-   "new": "",
-   "expect": [
-    "a_copied_table_is_saved_as_a_table_of_its_own"
+    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
    ]
   }
  ],
- "sha": "94d249a2cfcbad4634314d31b73ec5ae2692f188",
- "name": "copy-tables"
+ "sha": "e9c20dbe7d16da765a471371de1267adce516e93",
+ "name": "table-column"
 }
