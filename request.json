@@ -43,46 +43,93 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "pivot_chart"
+  "--",
+  "whole_rows_and_columns_fill",
+  "one_row_or_column_is_filled"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "                relink_pivot_chart(ch, &base, &copy);\n",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "        let Some(used) = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()) else { return Ok(Json::Null) };\n        if cols {\n            (r.start.row, r.end.row) = (used.start.row, used.end.row);\n        }\n        if rows {\n            (r.start.col, r.end.col) = (used.start.col, used.end.col);\n        }\n    }\n",
+   "new": "        match s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()).and_then(|u| r.intersection(&u)) {\n            Some(u) => r = u,\n            None => return Ok(Json::Null),\n        }\n    }\n",
+   "expect": [
+    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+   ]
+  },
+  {
+   "name": "columns-narrowed-both-ways",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "        if rows {\n",
+   "new": "        if rows || cols {\n",
+   "expect": [
+    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+   ]
+  },
+  {
+   "name": "rows-narrowed-both-ways",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "        if cols {\n            (r.start.row",
+   "new": "        if rows || cols {\n            (r.start.row",
+   "expect": [
+    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+   ]
+  },
+  {
+   "name": "one-row-left-counts-down",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "if dr == 1 && one_row {",
+   "new": "if dr == 1 && r.height() == 1 {",
+   "expect": [
+    "one_row_or_column_is_filled_from_the_one_beside_it"
+   ]
+  },
+  {
+   "name": "one-column-left-counts-right",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "if dc == 1 && one_col {",
+   "new": "if dc == 1 && r.width() == 1 {",
+   "expect": [
+    "one_row_or_column_is_filled_from_the_one_beside_it"
+   ]
+  },
+  {
+   "name": "one-row-left-counts-up",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "if dr == -1 && one_row {",
+   "new": "if dr == -1 && r.height() == 1 {",
+   "expect": [
+    "one_row_or_column_is_filled_from_the_one_beside_it"
+   ]
+  },
+  {
+   "name": "one-column-left-counts-left",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "if dc == -1 && one_col {",
+   "new": "if dc == -1 && r.width() == 1 {",
+   "expect": [
+    "one_row_or_column_is_filled_from_the_one_beside_it"
+   ]
+  },
+  {
+   "name": "one-row-up-does-nothing",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "r.end.row = r.end.row.saturating_add(1).min(gridcraft_core::MAX_ROWS - 1);",
    "new": "",
    "expect": [
-    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+    "one_row_or_column_is_filled_from_the_one_beside_it"
    ]
   },
   {
-   "name": "every-link-changed",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "        && sheet.eq_ignore_ascii_case(from)\n",
-   "new": "        && !sheet.is_empty()\n        && !from.is_empty()\n",
+   "name": "one-column-left-does-nothing",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "r.end.col = r.end.col.saturating_add(1).min(gridcraft_core::MAX_COLS - 1);",
+   "new": "",
    "expect": [
-    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
-   ]
-  },
-  {
-   "name": "renaming-changes-no-link",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "                relink_pivot_chart(ch, &old, &name);\n",
-   "new": "                let _ = ch;\n",
-   "expect": [
-    "pivot_chart_follows_the_report"
-   ]
-  },
-  {
-   "name": "kept-pivot-table-on-the-copy",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "if sh.pivots.iter().any(|pv| ch.pivot.as_deref().is_some_and(|l| crate::pivot::links_to(l, &base, &pv.name))) {",
-   "new": "if !base.is_empty() {",
-   "expect": [
-    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+    "one_row_or_column_is_filled_from_the_one_beside_it"
    ]
   }
  ],
- "sha": "b0486b3348cb69b545eabba0287f05cfd5ecadd1",
- "name": "pivot-chart-copy"
+ "sha": "b4a956e74cc0b815e39466c7b28963d595898af9",
+ "name": "fill-lines"
 }
