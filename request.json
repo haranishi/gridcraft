@@ -43,73 +43,55 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "whole_rows_and_columns_are_formatted"
+  "autosum"
  ],
  "breaks": [
   {
-   "name": "crossing-cells-skipped",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                cells.extend(crossing_cells(sh, *r, base)?);\n",
-   "new": "                let _ = crossing_cells(sh, *r, base)?;\n",
+   "name": "original",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        sel.end.row",
+   "new": "    if sel.is_full_cols() && false {\n        sel.end.row",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "row-starts-plain",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
-   "new": "let base = StyleId::default();",
+   "name": "not-for-all-cells",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        sel.end.row",
+   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        sel.end.row",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "all-through-columns-only",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                if full_rows && full_cols {\n                    lines.extend(",
-   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
+   "name": "one-value-as-a-row",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "if sel.start.row == sel.end.row {",
+   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "formatted-rows-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some()).map(|(n, _)| *n).collect()",
-   "new": "Vec::new()",
+   "name": "one-row-too-far",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        sel.end.row = used.end.row;",
+   "new": "        sel.end.row = used.end.row + 2;",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "formatted-columns-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "(0..MAX_COLS).filter(|n| line_style(&sh.cols, *n).unwrap_or_default() != base).collect()",
-   "new": "Vec::new()",
+   "name": "spilled-values-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
+   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "needless-records",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "if cx.wb.sheet(sheet).is_some_and(|sh| sh.style_id(*c) != new) {",
-   "new": "if cx.wb.sheet(sheet).is_some() {",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "no-limit",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "rows.len().saturating_mul(cols.len()) > 4_000_000",
-   "new": "rows.len().saturating_mul(cols.len()) > 5_000_000",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   }
  ],
- "sha": "3f51f8b8e15bf3859840ec8c9df4c8847a4f40bb",
- "name": "line-cross"
+ "sha": "448fde184b12123f8eb7da89e8931e3be328d2c1",
+ "name": "sum-lines"
 }
