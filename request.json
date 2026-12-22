@@ -43,55 +43,121 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_table_of_whole"
+  "cmd::edit::tests::"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if false\n",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        if lines_too && cx.wb",
+   "new": "        if false && lines_too && cx.wb",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "a-cut-leaves-the-format",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if whole && !source.is_protected() {",
+   "new": "if false && !source.is_protected() {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "protected-sheet-changes",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if lines_too && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected()) {",
+   "new": "if lines_too {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "skip-blanks-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "!skip_blanks && op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
+   "new": "op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "values-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "&& matches!(what, What::All | What::AllExceptBorders | What::Formats);",
+   "new": ";",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "formats-bring-the-size",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info = if what == What::Formats {",
+   "new": "info = if false {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "borders-come-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::AllExceptBorders && (info.style",
+   "new": "if false && (info.style",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "format-number-as-it-is",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
+   "new": "",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "own-standard-width",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let standard = Some(from.default_col_width).filter(|w| !rows && Some(*w) != own_standard);",
+   "new": "let standard: Option<f32> = own_standard.filter(|_| false);",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "hidden-column-shows",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = false;",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same",
+    "rows_a_filter_hides_show_where_they_are_moved"
+   ]
+  },
+  {
+   "name": "filtered-row-stays-hidden",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = info.hidden;",
+   "expect": [
+    "rows_a_filter_hides_show_where_they_are_moved"
    ]
   },
   {
    "name": "columns-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_cols()\n",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
+   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
-   ]
-  },
-  {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_rows()\n",
-   "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
-   ]
-  },
-  {
-   "name": "every-selection",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.count() > 0\n",
-   "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
-   ]
-  },
-  {
-   "name": "far-edges-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "        r = data;\n",
-   "new": "        r.end = data.end;\n",
-   "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
    ]
   }
  ],
- "sha": "cd9246d3de5127ae7ea72cf7837fa873c99eee62",
- "name": "subtotal-lines"
+ "sha": "f84fb31b5b3efe4d9c1ba413b2b7506763b5f426",
+ "name": "whole-lines"
 }
