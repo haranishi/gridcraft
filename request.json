@@ -1,17 +1,11 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
    "gridcraft-engine"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
@@ -19,8 +13,6 @@
    "clippy",
    "-p",
    "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -50,72 +42,70 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--lib",
-  "a_text_format_with_a_colour_keeps_entries_as_typed"
+  "--test",
+  "it",
+  "fill_carries_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/display.rs",
-   "old": "        _ => parsed(code).is_text(),",
-   "new": "        _ => false,",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
+   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "a_fill_widens_the_rule_it_starts_from",
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
+    "rows_a_filter_hides_do_not_get_the_rule",
+    "a_rule_on_part_of_the_source_repeats_with_the_source",
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "any-text-section",
-   "file": "crates/engine/src/display.rs",
-   "old": "        _ => parsed(code).is_text(),",
-   "new": "        _ => code.ends_with('@'),",
+   "name": "values-only-carries",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
+   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "paste-html",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "|| crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
-   "new": "|| wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
+   "name": "hidden-rows-get-it",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    let hidden = row_bands(skip_rows);",
+   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "rows_a_filter_hides_do_not_get_the_rule"
    ]
   },
   {
-   "name": "edit-text",
-   "file": "crates/engine/src/display.rs",
-   "old": "        && !is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
-   "new": "        && wb.styles.get(cell.style).num_fmt.as_str() != \"@\"",
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "ui-locale",
-   "file": "crates/ui-egui/src/formula_locale.rs",
-   "old": "is_text_format(wb.styles.get(sh.style_id(cell)).num_fmt.as_str())",
-   "new": "(wb.styles.get(sh.style_id(cell)).num_fmt.as_str() == \"@\" || is_text_format(\"\"))",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-ui-egui",
-    "--lib",
-    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
-   ],
+   "name": "off-sheet-formula-kept",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "m.contains(\"#REF!\") && !f.contains(\"#REF!\")",
+   "new": "m.contains(\"#REF!\") && f.contains(\"#REF!\")",
    "expect": [
-    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "no-wrap",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "        let style = wrap_line_breaks(input, style, wb);\n        return Ok(Some(Cell {",
-   "new": "        return Ok(Some(Cell {",
+   "name": "ranges-not-joined",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    join_ranges(&mut wide);\n",
+   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "a_fill_widens_the_rule_it_starts_from"
    ]
   }
  ],
- "sha": "29c7c46923c440b81c60bac84a8fd6b5923b9ad8",
- "name": "entry-text"
+ "sha": "2c5ef0b02bf7e163b34e2aa977c1bf73337882d0",
+ "name": "fill-rules"
 }
