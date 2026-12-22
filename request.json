@@ -1,18 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,54 +27,152 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
-  "--lib"
+  "gridcraft-engine",
+  "--lib",
+  "clearing_whole_rows"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "            \"br\" => \"\\n\",\n",
-   "new": "",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "            if matches!(what, \"all\" | \"formats\") {\n                clear_line_formats(",
+   "new": "            if false {\n                clear_line_formats(",
    "expect": [
-    "a_line_break_in_a_paragraph_starts_a_new_line",
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "mixed-maths-skips-them",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "        } else if e.name == \"br\" {\n            append(\"\\n\", out);\n",
-   "new": "",
+   "name": "formats-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "            if matches!(what, \"all\" | \"formats\") {\n                clear_line_formats(",
+   "new": "            if what == \"formats\" {\n                clear_line_formats(",
    "expect": [
-    "fallback_uses_one_alternative_and_ignores_properties"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "title-of-the-newer-charts-skips-them",
-   "file": "crates/xlsx/src/chartex.rs",
-   "old": "filter(|t| t.kids(\"p\").any(|p| p.child(\"br\").is_some()))",
-   "new": "filter(|_| false)",
+   "name": "permission-ignored",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        if !protection.format_cells {\n            return Ok(());\n        }\n",
+   "new": "        let _ = protection;\n",
    "expect": [
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "a-space-instead",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "            \"br\" => \"\\n\",\n",
-   "new": "            \"br\" => \" \",\n",
+   "name": "locks-cleared-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n",
+   "new": "        line.style = None;\n",
    "expect": [
-    "a_line_break_in_a_paragraph_starts_a_new_line",
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "protected-sheet-stays-as-it-is",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        if !protection.format_cells {\n",
+   "new": "        if !protection.format_cells || !plain.contains_key(&StyleId::DEFAULT) {\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "looks-stay-with-the-lock",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "Style { protection: st.protection, ..normal.clone() }",
+   "new": "Style { protection: st.protection, ..st.clone() }",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if range.is_full_rows() {\n        sh.rows.retain(",
+   "new": "    if range.is_full_rows() && sh.rows.is_empty() {\n        sh.rows.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if range.is_full_cols() {\n        sh.cols.retain(",
+   "new": "    if range.is_full_cols() && sh.cols.is_empty() {\n        sh.cols.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "all-is-columns",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if range.is_full_rows() {\n        sh.rows.retain(",
+   "new": "    if range.is_full_rows() && !range.is_full_cols() {\n        sh.rows.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "hidden-rows-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": " || skip.contains(n) || !unformatted(line)",
+   "new": " || !unformatted(line)",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "empty-records-left",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        *line == LineInfo::default()\n",
+   "new": "        false\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "width-lost",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n        *line == LineInfo::default()\n",
+   "new": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n        true\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "every-line",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "        sh.cols.retain(|n, line| !(range.start.col..=range.end.col).contains(n) || !unformatted(line));\n",
+   "new": "        sh.cols.retain(|_, line| !unformatted(line));\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "default-of-the-app",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "Style { protection: st.protection, ..normal.clone() }",
+   "new": "Style { protection: st.protection, ..{ let _ = &normal; Style::default() } }",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   }
  ],
- "sha": "5e9cda9f04f661ff31ce29eb616be813dd8d96b0",
- "name": "line-breaks"
+ "sha": "d69925e439f308f3e187727c1b1509d444fd9d5f",
+ "name": "clear-lines"
 }
