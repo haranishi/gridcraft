@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "app",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft",
    "--all-targets",
    "--",
    "-D",
@@ -27,98 +27,61 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "a_rule_checks_the_text"
+  "gridcraft",
+  "packaging_tests"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    let v = if !input.is_empty() && wb.styles.get(wb.sheet(sheet)?.style_id(at)).num_fmt.as_str() == \"@\" {\n        Value::text(input)\n    } else {\n        gridcraft_core::parse::parse_input(input, wb.date_system).value\n    };\n    check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)\n",
-   "new": "    let v = gridcraft_core::parse::parse_input(input, wb.date_system).value;\n    check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)\n",
+   "name": "macos-without-xls",
+   "file": "packaging/macos/Info.plist.in",
+   "old": "<array><string>xls</string></array>",
+   "new": "<array></array>",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "packaging_tests::the_packages_offer_the_same_file_types"
    ]
   },
   {
-   "name": "apostrophe-counts",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "let text = if let Value::Text(t) = &v { t.as_ref() } else { input };",
-   "new": "let text = input;",
+   "name": "windows-without-xls",
+   "file": "packaging/windows/gridcraft.wxs",
+   "old": "        <RegistryValue Root=\"HKMU\" Key=\"Software\\Classes\\.xls\\OpenWithProgids\" Name=\"GridCraft.Workbook\" Value=\"GridCraft.Workbook\" Type=\"string\" />\n",
+   "new": "",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "packaging_tests::the_packages_offer_the_same_file_types"
    ]
   },
   {
-   "name": "apostrophe-counts-in-a-list",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "any(|x| x.eq_ignore_ascii_case(text)),\n        ValidationKind::Custom",
-   "new": "any(|x| x.eq_ignore_ascii_case(input)),\n        ValidationKind::Custom",
+   "name": "linux-file-name-without-xls",
+   "file": "packaging/linux/ai.storyteller.gridcraft.mime.xml",
+   "old": "    <glob pattern=\"*.xls\"/>\n",
+   "new": "",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "packaging_tests::the_packages_offer_the_same_file_types"
    ]
   },
   {
-   "name": "apostrophe-counts-in-the-length",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "let n = text.chars().count() as f64;",
-   "new": "let n = input.chars().count() as f64;",
+   "name": "desktop-entry-without-xls",
+   "file": "packaging/linux/ai.storyteller.gridcraft.desktop",
+   "old": "application/vnd.ms-excel;",
+   "new": "",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "packaging_tests::the_packages_offer_the_same_file_types"
    ]
   },
   {
-   "name": "number-in-a-text-cell-refused",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "_ => match gridcraft_core::parse::parse_input(input, wb.date_system).value.as_f64() {",
-   "new": "_ => match v.as_f64() {",
+   "name": "software-centres-without-xls",
+   "file": "packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in",
+   "old": "    <mediatype>application/vnd.ms-excel</mediatype>\n",
+   "new": "",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
-   ]
-  },
-  {
-   "name": "circles-type-the-text-again",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "Some(cell) if cell.formula.is_none() => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
-   "new": "Some(cell) if cell.formula.is_none() && false => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
-   "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
-   ]
-  },
-  {
-   "name": "nothing-typed-is-a-text",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "let v = if !input.is_empty() && wb.styles",
-   "new": "let v = if wb.styles",
-   "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
-   ]
-  },
-  {
-   "name": "longer-than-a-cell-holds",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)",
-   "new": "check_value(wb, sheet, at, v, input)",
-   "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "packaging_tests::the_packages_offer_the_same_file_types"
    ]
   }
  ],
- "sha": "c2d2af3bdef913cb56ba7f900dc6382b19bd5f2a",
- "name": "typed-text"
+ "sha": "7d7b90bbf12ae3617ff67f541260c3146856766b",
+ "name": "xls-types"
 }
