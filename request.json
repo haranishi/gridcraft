@@ -33,37 +33,47 @@
   "test",
   "-p",
   "gridcraft-functions",
-  "--lib"
+  "--lib",
+  "odd_"
  ],
  "breaks": [
   {
-   "name": "direct-count",
+   "name": "original",
    "file": "crates/functions/src/financial/securities.rs",
-   "old": "let dsm = if b == 0 { (day_count(sys, issue, m, b)? - day_count(sys, issue, s, b)?) / 360.0 } else { year_frac(sys, s, m, b)? };",
-   "new": "let dsm = year_frac(sys, s, m, b)?;",
+   "old": "    if regular.pcd != first {",
+   "new": "    if false && regular.pcd != first {",
    "expect": [
-    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
+    "odd_first_coupon_must_be_on_the_maturity_schedule"
    ]
   },
   {
-   "name": "no-zero-guard",
+   "name": "same-day-of-month",
    "file": "crates/functions/src/financial/securities.rs",
-   "old": "    if dsm == 0.0 {\n        return num_val(0.0);\n    }\n",
-   "new": "",
+   "old": "    if regular.pcd != first {",
+   "new": "    if ymd(sys, mat)?.2 != ymd(sys, first)?.2 {",
    "expect": [
-    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
+    "odd_first_coupon_must_be_on_the_maturity_schedule"
    ]
   },
   {
-   "name": "from-issue-only-when-direct-is-zero",
+   "name": "one-day-slack",
    "file": "crates/functions/src/financial/securities.rs",
-   "old": "let dsm = if b == 0 {",
-   "new": "let dsm = if b == 0 && day_count(sys, s, m, b)? == 0.0 {",
+   "old": "    if regular.pcd != first {",
+   "new": "    if (regular.pcd - first).abs() > 1.0 {",
    "expect": [
-    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
+    "odd_first_coupon_must_be_on_the_maturity_schedule"
+   ]
+  },
+  {
+   "name": "annual-steps",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "    if regular.pcd != first {",
+   "new": "    if coupons(sys, first, mat, 1.0)?.pcd != first {",
+   "expect": [
+    "odd_first_coupon_must_be_on_the_maturity_schedule"
    ]
   }
  ],
- "sha": "0691f9d3bb46c7e2d1ce97a84e6fb300fb6add94",
- "name": "yieldmat"
+ "sha": "4bd5ab22ce68e48084375900bedef32439eab84c",
+ "name": "odd-first"
 }
