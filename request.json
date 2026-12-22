@@ -1,18 +1,18 @@
 {
- "group": "functions",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -27,95 +27,77 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-ui-egui",
+  "--lib",
+  "control::tests"
  ],
  "breaks": [
   {
    "name": "original",
    "edits": [
     {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
-     "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),"
+     "file": "crates/ui-egui/src/control.rs",
+     "old": "                (\"ui.message.dismiss\", \"Dismiss Message\", \"\"),\n                (\"ui.notice\", \"Notice Bar\", \"{} → {text, kind: warning|info, action: [button label, dialog id]|null}, or null when no notice shows\"),\n                (\"ui.notice.dismiss\", \"Dismiss Notice\", \"\"),\n                (\n                    \"ui.quickAnalysis\",\n                    \"Quick Analysis\",\n                    \"{open?: bool} (toggles without it) → {open}; needs one selected block of at least two cells to open\",\n                ),\n",
+     "new": ""
     },
     {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "(Some(l), None) => l,",
-     "new": "(Some(l), _) => l,"
+     "file": "crates/ui-egui/src/control.rs",
+     "old": "                (\"help.checkForUpdates\", \"Check for Updates…\", \"{} (alias of app.checkForUpdates)\"),\n",
+     "new": ""
     },
     {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "pattern: rest.contains(['*', '?'])",
-     "new": "pattern: true"
-    },
-    {
-     "file": "crates/functions/src/database.rs",
-     "old": "return format!(\"{}*\", s.replace('~', \"~~\"));",
-     "new": "return format!(\"{s}*\");"
-    },
-    {
-     "file": "crates/functions/src/database.rs",
-     "old": "if tildes % 2 == 1 {",
-     "new": "if tildes > s.len() {"
+     "file": "crates/ui-egui/src/control.rs",
+     "old": "\"Ribbon Tab\", ribbon_tab_params.as_str()",
+     "new": "\"Ribbon Tab\", ribbon_tab_params.get(..0).unwrap_or(\"\")"
     }
    ],
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "database::tests::criteria_with_tildes",
-    "criteria::tests::wildcards"
+    "notice_message_and_quick_analysis_commands_are_listed_and_run",
+    "documented_ui_parameters_take_effect"
    ]
   },
   {
-   "name": "trailing-tilde-literal",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
-   "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),",
+   "name": "key-the-command-ignores",
+   "file": "crates/ui-egui/src/control.rs",
+   "old": "\"{on?: bool} (toggles without it) → {on}; the theme",
+   "new": "\"{dark?: bool} (toggles without it) → {on}; the theme",
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "criteria::tests::wildcards"
+    "documented_ui_parameters_take_effect"
    ]
   },
   {
-   "name": "dotted-i-folds",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "(Some(l), None) => l,",
-   "new": "(Some(l), _) => l,",
+   "name": "value-the-command-refuses",
+   "file": "crates/ui-egui/src/control.rs",
+   "old": "\\\"light\\\"|\\\"dark\\\"}",
+   "new": "\\\"light\\\"|\\\"auto\\\"}",
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "criteria::tests::wildcards"
+    "documented_ui_parameters_take_effect"
    ]
   },
   {
-   "name": "tilde-makes-a-pattern",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "rest.contains(['*', '?'])",
-   "new": "rest.contains(['*', '?', '~'])",
+   "name": "dialog-id-that-opens-nothing",
+   "file": "crates/ui-egui/src/control.rs",
+   "old": "{name: \\\"goalSeek\\\"",
+   "new": "{name: \\\"goalseek\\\"",
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i"
-   ]
-  },
-  {
-   "name": "database-tilde-escapes-the-star",
-   "file": "crates/functions/src/database.rs",
-   "old": "if tildes % 2 == 1 {",
-   "new": "if tildes > s.len() {",
-   "expect": [
-    "database::tests::criteria_with_tildes"
+    "documented_ui_parameters_take_effect"
    ]
   }
  ],
- "sha": "9c0a0054fb7c1a9e71c19c83533eb93adc135d19",
- "name": "wildcard-tilde"
+ "sha": "d9f46466438b3e790980274cc6db950d812bda68",
+ "name": "ui-commands"
 }
