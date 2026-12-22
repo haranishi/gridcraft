@@ -1183,6 +1183,7 @@ fn calc_options(s: &mut Session, p: &Json) -> Result<Json> {
         {
             cx.recalc_all = true;
         }
+        cx.unchanged = *c == before;
         Ok(json!({
             "mode": format!("{:?}", c.mode),
             "iterative": c.iterative,
@@ -1261,6 +1262,44 @@ mod tests {
             let result = s.execute("cell.get", json!({"cell": "D1"})).unwrap();
             assert_eq!(result["formula"], "=SUM(Table1[Price])", "{params}");
             assert_eq!(result["value"], json!(9.0), "{params}");
+        }
+    }
+
+    #[test]
+    fn calculation_options_that_change_nothing_are_no_edit() {
+        for mode in ["automatic", "automaticExceptTables", "manual"] {
+            let mut s = Session::new();
+            s.new_workbook();
+            s.execute("formulas.calculationOptions", json!({"mode": mode})).unwrap();
+            // One step to undo and one to redo: neither list may change.
+            for input in ["1", "2"] {
+                s.execute("cell.set", json!({"cell": "A1", "input": input})).unwrap();
+            }
+            s.execute("edit.undo", json!({})).unwrap();
+            let d = s.doc_mut().unwrap();
+            d.saved = d.wb.clone();
+            let settings = d.wb.calc.clone();
+            let history = s.execute("history.list", json!({})).unwrap();
+            for params in [
+                json!({}),
+                json!({"mode": mode}),
+                json!({"iterative": settings.iterative, "maxIterations": settings.max_iterations, "maxChange": settings.max_change}),
+                json!({"precisionAsDisplayed": settings.precision_as_displayed}),
+            ] {
+                let result = s.execute("formulas.calculationOptions", params.clone()).unwrap();
+                assert_eq!(result["maxIterations"], json!(settings.max_iterations), "{mode}: {params}");
+                assert_eq!(s.execute("history.list", json!({})).unwrap(), history, "{mode}: {params}");
+                assert!(!s.doc().unwrap().is_dirty(), "{mode}: {params}");
+            }
+
+            // A setting that does change is one step, and undoing it is back at the saved workbook.
+            let steps = s.doc().unwrap().undo.len();
+            s.execute("formulas.calculationOptions", json!({"iterative": true})).unwrap();
+            assert_eq!(s.doc().unwrap().undo.len(), steps + 1, "{mode}");
+            assert!(s.doc().unwrap().is_dirty(), "{mode}");
+            s.execute("edit.undo", json!({})).unwrap();
+            assert_eq!(s.doc().unwrap().wb.calc, settings, "{mode}");
+            assert!(!s.doc().unwrap().is_dirty(), "{mode}");
         }
     }
 
