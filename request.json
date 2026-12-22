@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -27,82 +27,55 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "precision_as_displayed"
+  "gridcraft-functions",
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "                rounding_breaks = true;\n",
-   "new": "                rounding_breaks = false;\n",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - rest)",
+   "new": "v - m)",
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model",
-    "precision_as_displayed_bound_check_is_not_loosened_at_large_magnitudes",
-    "precision_as_displayed_does_not_certify_a_committed_constraint_violation"
+    "a_common_offset_does_not_change_deviations",
+    "equal_values_have_no_spread",
+    "variance_ignores_a_common_offset",
+    "groupby_variance_ignores_a_common_offset"
    ]
   },
   {
-   "name": "every-infeasible-is-rounding",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "        _ if rounding_breaks => (",
-   "new": "        Outcome::Infeasible if rounding_breaks => (",
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd/solver.rs",
-     "old": "        _ if rounding_breaks => (",
-     "new": "        Outcome::Infeasible if rounding_breaks || keep => ("
-    }
-   ],
+   "name": "rest-into-mean",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - rest)",
+   "new": "v - (m + rest))",
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "target-miss-accepted",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "if (f - target).abs() > reached + tol(f, target) {",
-   "new": "if (f - target).abs() > reached + 1.0 {",
+   "name": "no-overflow-guard",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "let rest = if rest.is_finite() { rest } else { 0.0 };",
+   "new": "",
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model"
+    "slope_survives_deviations_whose_sum_overflows"
    ]
   },
   {
-   "name": "probe-5728",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "probe_limits_pairing"
-   ],
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd/solver/tests.rs",
-     "old": "#[test]\nfn precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model() {",
-     "new": "#[test]\nfn probe_limits_pairing() {\n    let mut all = Vec::new();\n    for method in [\"simplex\", \"grg\"] {\n        let mut s = s();\n        set(&mut s, &[(\"A1\", \"3\"), (\"B1\", \"=A1*2\")]);\n        s.execute(\"home.numberFormat\", json!({\"range\": \"A1\", \"code\": \"0\"})).unwrap();\n        s.execute(\"formulas.calculationOptions\", json!({\"precisionAsDisplayed\": true})).unwrap();\n        let model = json!({\"objective\": \"B1\", \"goal\": \"max\", \"variables\": \"A1\", \"constraints\": [\"A1 <= 5.4\"], \"method\": method});\n        s.execute(\"data.solverReport\", json!({\"reports\": [\"limits\"], \"values\": {\"A1\": 3}, \"model\": model})).unwrap();\n        let l = \"Limits Report 1\";\n        let r = row_of(&s, l, \"$A$1\") + 1;\n        let got: Vec<f64> = [\"D\", \"E\", \"F\", \"G\", \"H\"].iter().map(|c| at(&s, l, &format!(\"{c}{r}\")).as_f64().unwrap()).collect();\n        all.push((method, got));\n    }\n    panic!(\"LIMITS value, lower, objective, upper, objective: {all:?}\");\n}\n\n#[test]\nfn precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model() {"
-    }
-   ],
+   "name": "pairs-one-pass-y",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "zip(deviations(y, my))",
+   "new": "zip(y.iter().map(|v| v - my))",
    "expect": [
-    "probe_limits_pairing"
+    "a_common_offset_does_not_change_deviations"
    ]
   }
  ],
- "sha": "f7d14b2707632d57a062f4da3059a53630237765",
- "name": "solver-round"
+ "sha": "3925bc8fc4491fb934e326f27ed949d20bf146c2",
+ "name": "centred-dev"
 }
