@@ -37,45 +37,33 @@
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - rest)",
-   "new": "v - m)",
+   "name": "direct-count",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "let dsm = if b == 0 { (day_count(sys, issue, m, b)? - day_count(sys, issue, s, b)?) / 360.0 } else { year_frac(sys, s, m, b)? };",
+   "new": "let dsm = year_frac(sys, s, m, b)?;",
    "expect": [
-    "a_common_offset_does_not_change_deviations",
-    "equal_values_have_no_spread",
-    "variance_ignores_a_common_offset",
-    "groupby_variance_ignores_a_common_offset"
+    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
    ]
   },
   {
-   "name": "rest-into-mean",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - rest)",
-   "new": "v - (m + rest))",
-   "expect": [
-    "a_common_offset_does_not_change_deviations"
-   ]
-  },
-  {
-   "name": "no-overflow-guard",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "let rest = if rest.is_finite() { rest } else { 0.0 };",
+   "name": "no-zero-guard",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "    if dsm == 0.0 {\n        return num_val(0.0);\n    }\n",
    "new": "",
    "expect": [
-    "slope_survives_deviations_whose_sum_overflows"
+    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
    ]
   },
   {
-   "name": "pairs-one-pass-y",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "zip(deviations(y, my))",
-   "new": "zip(y.iter().map(|v| v - my))",
+   "name": "from-issue-only-when-direct-is-zero",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "let dsm = if b == 0 {",
+   "new": "let dsm = if b == 0 && day_count(sys, s, m, b)? == 0.0 {",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "yieldmat_settling_on_the_31st_has_no_days_left_to_the_1st"
    ]
   }
  ],
- "sha": "39bf92bf48dd71e36e73cf9aeb2c614df824d65b",
- "name": "centred-dev"
+ "sha": "0691f9d3bb46c7e2d1ce97a84e6fb300fb6add94",
+ "name": "yieldmat"
 }
