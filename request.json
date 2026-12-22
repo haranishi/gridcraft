@@ -1,18 +1,34 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
+   "gridcraft-model",
+   "-p",
    "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -43,46 +59,118 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "goal_seek"
+  "scenario"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/whatif.rs",
-   "old": "\"converged\": converged}))",
-   "new": "\"converged\": r.converged}))",
+   "edits": [
+    {
+     "file": "crates/model/src/sheet.rs",
+     "old": "is_some_and(|p| !p.edit_objects)",
+     "new": "is_some()"
+    },
+    {
+     "file": "crates/model/src/sheet.rs",
+     "old": "is_some_and(|p| !p.edit_scenarios)",
+     "new": "is_some()"
+    }
+   ],
    "expect": [
-    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option",
+    "object_and_scenario_rights_apply_after_an_xlsx_round_trip"
    ]
   },
   {
-   "name": "default-tolerance",
-   "file": "crates/engine/src/cmd/whatif.rs",
-   "old": "f(x).abs() <= seek_tolerance(tol)",
-   "new": "f(x).abs() <= seek_tolerance(0.0)",
+   "name": "options-swapped",
+   "edits": [
+    {
+     "file": "crates/model/src/sheet.rs",
+     "old": "is_some_and(|p| !p.edit_objects)",
+     "new": "is_some_and(|p| !p.edit_scenarios)"
+    }
+   ],
    "expect": [
-    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option",
+    "object_and_scenario_rights_apply_after_an_xlsx_round_trip"
    ]
   },
   {
-   "name": "signed-residual",
-   "file": "crates/engine/src/cmd/whatif.rs",
-   "old": "f(x).abs() <= seek_tolerance(tol)",
-   "new": "-f(x) <= seek_tolerance(tol)",
+   "name": "scenarios-follow-objects",
+   "edits": [
+    {
+     "file": "crates/model/src/sheet.rs",
+     "old": "is_some_and(|p| !p.edit_scenarios)",
+     "new": "is_some_and(|p| !p.edit_objects)"
+    }
+   ],
    "expect": [
-    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option",
+    "object_and_scenario_rights_apply_after_an_xlsx_round_trip"
    ]
   },
   {
-   "name": "any-rounding-misses",
-   "file": "crates/engine/src/cmd/whatif.rs",
-   "old": "f(x).abs() <= seek_tolerance(tol)",
-   "new": "f(x).is_nan()",
+   "name": "either-option-opens-objects",
+   "edits": [
+    {
+     "file": "crates/model/src/sheet.rs",
+     "old": "is_some_and(|p| !p.edit_objects)",
+     "new": "is_some_and(|p| !p.edit_objects && !p.edit_scenarios)"
+    }
+   ],
    "expect": [
-    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option",
+    "object_and_scenario_rights_apply_after_an_xlsx_round_trip"
+   ]
+  },
+  {
+   "name": "one-guard-ignores-the-option",
+   "edits": [
+    {
+     "file": "crates/engine/src/cmd/insert/links.rs",
+     "old": "is_some_and(|sh| sh.locks_objects())",
+     "new": "is_some_and(|sh| sh.is_protected())"
+    }
+   ],
+   "expect": [
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option"
+   ]
+  },
+  {
+   "name": "controls-guard-gone",
+   "edits": [
+    {
+     "file": "crates/engine/src/cmd/controls.rs",
+     "old": "if sh.locks_objects() && sh.controls",
+     "new": "if !sh.is_protected() && sh.controls"
+    }
+   ],
+   "expect": [
+    "sheet_protection_allows_editing_objects_and_scenarios_only_with_their_own_option"
+   ]
+  },
+  {
+   "name": "original-editor",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-ui-egui",
+    "--test",
+    "it",
+    "text_box"
+   ],
+   "edits": [
+    {
+     "file": "crates/ui-egui/src/text_box.rs",
+     "old": "if sh.locks_objects() {",
+     "new": "if sh.is_protected() {"
+    }
+   ],
+   "expect": [
+    "a_protected_sheet_that_allows_editing_objects_opens_the_text_box_editor"
    ]
   }
  ],
- "sha": "33ec113231cf731adeb5979adf9fb2e455388f5a",
- "name": "goal-seek"
+ "sha": "564f4b9e9d88a7ac60a11fcbbb5dc092856aa8a3",
+ "name": "protect-objects"
 }
