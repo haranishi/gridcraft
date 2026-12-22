@@ -44,73 +44,55 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "a_protected_sheet_keeps_its_tables"
+  "protected_sheet_refuses_layout_commands"
  ],
  "breaks": [
   {
-   "name": "insert-goes-through",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, sheet, \"Changing tables\", |_| false)?;\n",
+   "name": "width-unguarded",
+   "file": "crates/engine/src/cmd/format/sizes.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Formatting columns\", |p| p.format_columns)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
+   "new": "    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
+   "expect": [
+    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
+   ]
+  },
+  {
+   "name": "width-asks-for-rows",
+   "file": "crates/engine/src/cmd/format/sizes.rs",
+   "old": "|p| p.format_columns)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
+   "new": "|p| p.format_rows && p.sort)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
+   "expect": [
+    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
+   ]
+  },
+  {
+   "name": "outline-unguarded",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "            refuse_unless_outline_allowed(s, si, rows)?;\n",
+   "new": "            let _ = rows;\n",
+   "expect": [
+    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
+   ]
+  },
+  {
+   "name": "outline-rows-only",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "        if bool_param(p, key).is_some() {\n            refuse",
+   "new": "        if rows && bool_param(p, key).is_some() {\n            refuse",
+   "expect": [
+    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
+   ]
+  },
+  {
+   "name": "sparkline-unguarded",
+   "file": "crates/engine/src/cmd/insert/objects.rs",
+   "old": "    // Not cell content, so the check after the edit doesn't see it.\n    if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.is_protected()) {\n        return Err(EngineError::Other(PROTECTED.into()));\n    }\n",
    "new": "",
    "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "header-goes-through",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "        \"header\" => crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?,\n",
-   "new": "        \"header\" => {}\n",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "looks-go-through",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?,\n",
-   "new": "        _ => {}\n",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "looks-always-refused",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?,\n",
-   "new": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |_| false)?,\n",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "style-goes-through",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?;\n    let style",
-   "new": "    let style",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "convert-goes-through",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?;\n    edit(s, |cx| {\n        let Some(t) = cx.wb.sheet(si)",
-   "new": "    edit(s, |cx| {\n        let Some(t) = cx.wb.sheet(si)",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
-   ]
-  },
-  {
-   "name": "resize-goes-through",
-   "file": "crates/engine/src/cmd/extra/data.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?;\n",
-   "new": "",
-   "expect": [
-    "tests::a_protected_sheet_keeps_its_tables"
+    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
    ]
   }
  ],
- "sha": "fee6dc1cd870b49015e5009e2204eaf874bc2ff1",
- "name": "table-guard"
+ "sha": "8b1f8d1db405c8dad9b33b5feeb3c6461636a9be",
+ "name": "layout-guard"
 }
