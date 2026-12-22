@@ -3,6 +3,7 @@ use super::{
     Cell, CellRef, EngineError, Formula, Json, RangeRef, Result, Session, StyleId, Value, bad, bool_param, cell_param_on, edit, json, str_param,
     target_sheet,
 };
+use gridcraft_model::LineInfo;
 
 #[allow(clippy::cognitive_complexity)] // The command applies the selected paste mode in one atomic edit.
 pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
@@ -146,6 +147,16 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
         // A cut moves the rules its cells hold now, not the clipboard's: rules cleared or added
         // since the cut would otherwise come back or be lost.
         let live_source = if cut_move { cx.wb.sheet(src_index).cloned() } else { None };
+        // Whole columns and rows also bring what is theirs rather than a cell's: the format that
+        // their empty cells show and, unless only formats are pasted, their width or height. A
+        // protected sheet keeps its lines.
+        let lines_too = whole
+            && !transpose
+            && !link
+            && !skip_blanks
+            && op == "none"
+            && matches!(what, What::All | What::AllExceptBorders | What::Formats)
+            && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected());
         if cut_move {
             // Remove the source first (contents and formats), and fix references to it.
             let source = cx.sheet_mut(src_index)?;
@@ -158,6 +169,14 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
             source.comments.retain(|c, _| !src.contains(*c));
             source.hyperlinks.retain(|c, _| !src.contains(*c));
             source.merges.retain(|m| !src.contains_range(m));
+            // The format of whole columns or rows goes along too. Their width or height stays.
+            if lines_too && !source.is_protected() {
+                for rows in whole_lines(src) {
+                    let lines = if rows { &mut source.rows } else { &mut source.cols };
+                    lines.range_mut(span(src, rows)).for_each(|(_, info)| info.style = None);
+                    lines.retain(|_, info| *info != LineInfo::default());
+                }
+            }
             for (c, _) in &taken {
                 cx.touch(src_index, *c);
             }
@@ -464,6 +483,62 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
                 }
             }
         }
+        // The outline groups stay the destination's.
+        if lines_too {
+            let from = live_source.as_ref().unwrap_or(src_sheet);
+            // A row hidden by a filter would stay hidden where that filter doesn't reach. One that a
+            // filter hides where it lands stays so until that filter is applied again.
+            let filtered = super::filtered_rows(from, src);
+            let filtered_there = cx.wb.sheet(dest_sheet).map(|sh| super::filtered_rows(sh, pasted)).unwrap_or_default();
+            for rows in whole_lines(src) {
+                let (copied, records) = (span(src, rows), if rows { &from.rows } else { &from.cols });
+                // What a line without a size of its own has, where the two sheets differ in it. The
+                // sheet takes that over when all its lines are pasted.
+                let size = |sh: &gridcraft_model::Sheet| if rows { sh.default_row_height } else { sh.default_col_width };
+                let sizes_differ = what != What::Formats && cx.wb.sheet(dest_sheet).is_some_and(|sh| size(sh) != size(from));
+                let mut standard = sizes_differ.then(|| size(from));
+                let all = if rows { pasted.is_full_cols() } else { pasted.is_full_rows() };
+                if all && standard.take().is_some() {
+                    let sh = cx.sheet_mut(dest_sheet)?;
+                    if rows {
+                        sh.default_row_height = from.default_row_height;
+                    } else {
+                        (sh.default_col_width, sh.xlsx_default_col_width) = (from.default_col_width, from.xlsx_default_col_width);
+                    }
+                }
+                for (line, source_line) in span(pasted, rows).zip(copied.cycle()) {
+                    let own = cx.wb.sheet(dest_sheet).and_then(|sh| if rows { &sh.rows } else { &sh.cols }.get(&line)).copied();
+                    let info = records.get(&source_line).copied();
+                    if (info.is_none() && own.is_none() && standard.is_none()) || (rows && skip_rows.contains(&line)) {
+                        continue;
+                    }
+                    let (mut info, own) = (info.unwrap_or_default(), own.unwrap_or_default());
+                    info.style = info.style.map(|id| map_style(id, &mut cx.wb));
+                    if what == What::AllExceptBorders && (info.style.is_some() || own.style.is_some()) {
+                        let borders = cx.wb.styles.get(own.style.unwrap_or_default()).borders;
+                        info.style = Some(cx.wb.styles.derive(info.style.unwrap_or_default(), |s| s.borders = borders));
+                    }
+                    info = if what == What::Formats {
+                        LineInfo { style: info.style, ..own }
+                    } else {
+                        // The same goes for a group that is collapsed, here or there.
+                        let hidden = (info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))
+                            || (own.hidden && own.outline > 0)
+                            || (rows && filtered_there.contains(&line));
+                        // A row's height would follow the sheet's own with the next edit.
+                        let custom = info.custom || (rows && standard.is_some());
+                        LineInfo { size: info.size.or(standard), custom, hidden, outline: own.outline, collapsed: own.collapsed, ..info }
+                    };
+                    let sh = cx.sheet_mut(dest_sheet)?;
+                    let lines = if rows { &mut sh.rows } else { &mut sh.cols };
+                    if info == LineInfo::default() {
+                        lines.remove(&line);
+                    } else {
+                        lines.insert(line, info);
+                    }
+                }
+            }
+        }
         // Merged areas inside the copied block travel with it.
         if matches!(what, What::All | What::Formats) && !transpose {
             let merges: Vec<RangeRef> = src_sheet.merges.iter().filter(|m| src.contains_range(m)).copied().collect();
@@ -544,6 +619,16 @@ fn without_rows(range: RangeRef, skip: &std::collections::BTreeSet<u32>) -> Vec<
         out.push(RangeRef::new(CellRef::new(next, range.start.col), CellRef::new(range.end.row, range.end.col)));
     }
     out
+}
+
+/// The kinds of lines a copied range holds whole, as `rows`: columns, rows, or both for a sheet.
+fn whole_lines(copied: RangeRef) -> impl Iterator<Item = bool> {
+    [(false, copied.is_full_cols()), (true, copied.is_full_rows())].into_iter().filter(|(_, whole)| *whole).map(|(rows, _)| rows)
+}
+
+/// The rows or columns of a range.
+fn span(range: RangeRef, rows: bool) -> std::ops::Range<u32> {
+    if rows { range.start.row..range.end.row + 1 } else { range.start.col..range.end.col + 1 }
 }
 
 /// Pasting validation works on ranges, as Excel stores it: the pasted rectangle is cut out of the
