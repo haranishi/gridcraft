@@ -5,28 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-model",
-   "-p",
-   "gridcraft-xlsx",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -57,176 +41,80 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
-  "kept_groups"
+  "cmd::edit::tests"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": ".filter(|_| self.on).and_then(drawing_children)",
-   "new": ".filter(|_| false).and_then(drawing_children)",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        && splits_array(sh, src)\n",
+   "new": "        && false\n",
    "expect": [
-    "a_group_is_written_back_with_its_picture_and_chart",
-    "objects_beside_a_group_get_ids_the_group_does_not_use",
-    "a_group_in_alternate_content_is_kept_with_its_alternatives",
-    "links_in_a_group_keep_their_targets",
-    "a_group_keeps_the_default_namespace_of_its_drawing"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused",
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "strict-files-kept",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": ".filter(|_| self.on).and_then(drawing_children)",
-   "new": ".and_then(drawing_children)",
+   "name": "formula-cell-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "src.contains(c)",
    "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "relationship-ids-not-mapped",
-   "file": "crates/xlsx/src/passthrough/write.rs",
-   "old": "d.elements.iter().filter_map(|e| remap(&e.xml, &ids)).collect()",
-   "new": "d.elements.iter().map(|e| e.xml.clone()).collect()",
-   "expect": [
-    "a_group_is_written_back_with_its_picture_and_chart"
-   ]
-  },
-  {
-   "name": "object-ids-repeat",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "(2usize..).filter(|id| !taken.contains(id))",
-   "new": "(2usize..).filter(|_| true)",
-   "expect": [
-    "objects_beside_a_group_get_ids_the_group_does_not_use"
-   ]
-  },
-  {
-   "name": "no-drawing-part-for-groups-alone",
-   "file": "crates/xlsx/src/sheet_write.rs",
-   "old": " && groups.is_none()",
+   "name": "blocked-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
    "new": "",
    "expect": [
-    "a_group_is_written_back_with_its_picture_and_chart"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "groups-in-front",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "None => format!(\"{head}>{groups}{}\", rest.strip_prefix('>').unwrap_or(rest)),",
-   "new": "None => format!(\"{}{groups}</xdr:wsDr>\", format!(\"{head}{rest}\").trim_end_matches(\"</xdr:wsDr>\")),",
-   "expect": [
-    "objects_beside_a_group_get_ids_the_group_does_not_use"
-   ]
-  },
-  {
-   "name": "charts-take-the-budget-first",
-   "file": "crates/xlsx/src/read.rs",
-   "old": "        kept.groups(&mut cx, &mut sheet);\n        kept.charts(&mut cx, &mut sheet);\n",
-   "new": "        kept.charts(&mut cx, &mut sheet);\n        kept.groups(&mut cx, &mut sheet);\n",
-   "expect": [
-    "a_group_is_kept_before_a_chart_that_can_be_written_again"
-   ]
-  },
-  {
-   "name": "tied-content-kept",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "if tree.descendants().any(|e| GROUP_TIES.contains(&e.local())) {",
-   "new": "if tree.descendants().any(|e| GROUP_TIES.len() > 99 && GROUP_TIES.contains(&e.local())) {",
-   "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
-   ]
-  },
-  {
-   "name": "objects-doubled",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": ".partition(|(child, _)| shown.contains(child))",
-   "new": ".partition(|(child, _)| shown.len() > 99 && shown.contains(child))",
-   "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
-   ]
-  },
-  {
-   "name": "undeclared-prefix-written",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "if !undeclared(&xml).is_some_and(|missing| missing.is_empty()) {",
-   "new": "if undeclared(&xml).is_none() {",
-   "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
-   ]
-  },
-  {
-   "name": "document-type-ignored",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "Event::DocType(_) | Event::Eof => return None,",
-   "new": "Event::Eof => return None,",
-   "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
-   ]
-  },
-  {
-   "name": "compatibility-list-lost",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "let xml = with_decls(child, &lists);",
-   "new": "let xml = with_decls(child, &lists[lists.len()..]);",
-   "expect": [
-    "a_group_in_alternate_content_is_kept_with_its_alternatives"
-   ]
-  },
-  {
-   "name": "declarations-pile-up",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": ".is_none_or(|p| missing.contains(p))",
-   "new": ".is_none_or(|p| !p.is_empty() || missing.contains(p))",
-   "expect": [
-    "objects_beside_a_group_get_ids_the_group_does_not_use"
-   ]
-  },
-  {
-   "name": "empty-fallback-loses-the-group",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "                .or_else(|| obj_el.child(\"Choice\").filter(|c| c.child(\"grpSp\").is_some()))\n",
+   "name": "whole-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && !src.contains_range(&a)",
    "new": "",
    "expect": [
-    "a_group_in_alternate_content_is_kept_with_its_alternatives"
+    "a_cut_that_holds_a_whole_legacy_array_moves_it",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "cell-link-refused",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "if root.external || root.target.starts_with('#') {",
-   "new": "if root.external {",
+   "name": "clipboard-snapshot",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
+   "new": "src_wb.sheet(clip.sheet)\n        && splits",
    "expect": [
-    "links_in_a_group_keep_their_targets"
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
    ]
   },
   {
-   "name": "kept-total-ignored",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "size > MAX_FRAGMENT.min(self.budget)",
-   "new": "size > MAX_FRAGMENT",
+   "name": "redo-dropped",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            d.redo = before.2;\n",
+   "new": "",
    "expect": [
-    "a_group_that_cannot_be_kept_whole_is_skipped"
+    "a_cut_of_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "native-save-says-nothing",
-   "file": "crates/engine/src/cmd/file/losses.rs",
-   "old": ".is_some_and(|p| p.drawing.is_some())",
-   "new": ".is_some_and(|p| p.drawing.is_some() && p.is_empty())",
+   "name": "only-the-used-part-of-a-column",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "&& splits_array(sh, src)",
+   "new": "&& splits_array(sh, clip.range)",
    "expect": [
-    "a_native_save_names_the_sheets_whose_grouped_shapes_it_leaves_out"
-   ],
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "a_native_save_names"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   }
  ],
- "sha": "b22633977fa3900064e6a4a09f524fd9af433b84",
- "name": "kept-groups"
+ "sha": "e52c6eb45a04c562ba4783465614b0072cda8922",
+ "name": "array-cut"
 }
