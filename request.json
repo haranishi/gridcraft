@@ -44,68 +44,59 @@
   "gridcraft-engine",
   "--test",
   "it",
-  "fill_carries_rules"
+  "--",
+  "sheet_copy_tables"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    if mode != FillMode::ValuesOnly {\n        let hidden",
-   "new": "    if mode != mode {\n        let hidden",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "            let tables = crate::cmd::insert::table::own_copied_tables(&cx.wb, i, &mut sh);\n",
+   "new": "            let tables = crate::cmd::insert::table::own_copied_tables(&cx.wb, i, &mut sh);\n            sh.tables.clear();\n            let tables: Vec<crate::cmd::insert::table::CopiedTable> = tables.into_iter().take(0).collect();\n",
    "expect": [
-    "a_fill_widens_the_rule_it_starts_from",
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
-    "rows_a_filter_hides_do_not_get_the_rule",
-    "a_rule_on_part_of_the_source_repeats_with_the_source",
-    "a_rule_follows_the_fills_that_carry_formats"
+    "a_copied_sheet_calculates_and_filters_its_own_table",
+    "everything_on_the_copy_names_the_copied_table",
+    "copied_tables_get_free_valid_names_and_ids",
+    "a_copied_table_is_saved_as_a_table_of_its_own"
    ]
   },
   {
-   "name": "values-only-carries",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    if mode != FillMode::ValuesOnly {\n        let hidden",
-   "new": "    {\n        let hidden",
+   "name": "every-sheet-retargeted",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "if host.sheet == Some(at) { retarget(e) } else { e }",
+   "new": "if host.sheet.is_some() { retarget(e) } else { e }",
    "expect": [
-    "a_rule_follows_the_fills_that_carry_formats"
+    "everything_on_the_copy_names_the_copied_table"
    ]
   },
   {
-   "name": "hidden-rows-get-it",
-   "file": "crates/engine/src/fill.rs",
-   "old": "        let hidden = row_bands(skip_rows);",
-   "new": "        let hidden = row_bands(&Default::default());",
+   "name": "names-ignored",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".chain(wb.names.iter().map(|n| n.name.to_lowercase()))",
+   "new": "",
    "expect": [
-    "rows_a_filter_hides_do_not_get_the_rule"
+    "copied_tables_get_free_valid_names_and_ids"
    ]
   },
   {
-   "name": "formula-not-rehosted",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
-   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
+   "name": "shadowed-name-taken-for-the-table",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "let shadowed = wb.name(&old, from).is_some();",
+   "new": "let shadowed = false && wb.name(&old, from).is_some();",
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+    "a_name_spelled_like_the_copied_table_is_left_alone"
    ]
   },
   {
-   "name": "off-sheet-formula-kept",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "m.contains(\"#REF!\") && !f.contains(\"#REF!\")",
-   "new": "m.contains(\"#REF!\") && f.contains(\"#REF!\")",
+   "name": "query-duplicated",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "(t.table_type, t.connection_id, t.query_table) = (None, None, None);",
+   "new": "",
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "ranges-not-joined",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    join_ranges(&mut wide);\n",
-   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
-   "expect": [
-    "a_fill_widens_the_rule_it_starts_from"
+    "a_copied_table_is_saved_as_a_table_of_its_own"
    ]
   }
  ],
- "sha": "63850bd3d9186e9fc36ba528915878061a21dfb0",
- "name": "fill-rules"
+ "sha": "94d249a2cfcbad4634314d31b73ec5ae2692f188",
+ "name": "copy-tables"
 }
