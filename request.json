@@ -1,18 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,62 +27,76 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
-  "a_custom_shape"
+  "cmd::edit::tests"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let no_path = sp.child(\"custGeom\").is_some_and(",
-   "new": "let no_path = sp.child(\"custGeom\").is_some_and(|_| false) && sp.child(\"custGeom\").is_some_and(",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        && splits_array(sh, src)\n",
+   "new": "        && false\n",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused",
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "every-custom-geometry",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
-   "new": "l.kids(\"path\").any(|p| p.children.is_empty()) || l.children.len() == 1",
+   "name": "formula-cell-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "src.contains(c)",
    "expect": [
-    "a_custom_shape_with_a_path_keeps_its_fill_and_outline"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "only-an-empty-list",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
-   "new": "l.children.is_empty()",
+   "name": "blocked-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "outline-stays",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "(Color::Auto, outline::Outline { color: Color::Auto, no_line: true, width_pt: None })",
-   "new": "(Color::Auto, outline::read(ln, None, None))",
+   "name": "whole-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && !src.contains_range(&a)",
+   "new": "",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "a_cut_that_holds_a_whole_legacy_array_moves_it",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "saved-without-no-fill",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "format.no_fill = no_path || sp.child(",
-   "new": "format.no_fill = sp.child(",
+   "name": "clipboard-snapshot",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
+   "new": "src_wb.sheet(clip.sheet)\n        && splits",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
    ]
   }
  ],
- "sha": "2c7c9670addaf5591f25c0ab9bb4de8ab4b59d84",
- "name": "empty-path"
+ "sha": "757e9752ebcd62a33ad05120ab990d01781ccc2a",
+ "name": "array-cut"
 }
