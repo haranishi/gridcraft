@@ -43,78 +43,82 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "cmd::edit::tests"
+  "a_painted_format_unlocks"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        && splits_array(sh, src)\n",
-   "new": "        && false\n",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
+   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused",
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "formula-cell-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
-   "new": "src.contains(c)",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0) != Some(false) && r.1.or(c.1) == Some(false)))",
+   "new": "cols.iter().any(|c| c.0 != Some(false) && c.1 == Some(false))",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "blocked-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
-   "new": "",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0) != Some(false) && r.1.or(c.1) == Some(false)))",
+   "new": "rows.iter().any(|r| r.0 != Some(false) && r.1 == Some(false))",
    "expect": [
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "whole-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && !src.contains_range(&a)",
-   "new": "",
+   "name": "lines-on-their-own",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0) != Some(false) && r.1.or(c.1) == Some(false)))",
+   "new": "rows.iter().chain(&cols).any(|r| r.0 != Some(false) && r.1 == Some(false))",
    "expect": [
-    "a_cut_that_holds_a_whole_legacy_array_moves_it",
-    "a_dragged_part_of_a_legacy_array_is_refused"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "clipboard-snapshot",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
-   "new": "src_wb.sheet(clip.sheet)\n        && splits",
+   "name": "column-outranks-row",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0) != Some(false) && r.1.or(c.1) == Some(false)))",
+   "new": "rows.iter().any(|r| cols.iter().any(|c| c.0.or(r.0) != Some(false) && c.1.or(r.1) == Some(false)))",
    "expect": [
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "redo-dropped",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            d.redo = before.2;\n",
-   "new": "",
+   "name": "was-unlocked-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0) != Some(false) && r.1.or(c.1) == Some(false)))",
+   "new": "rows.iter().any(|r| cols.iter().any(|c| r.1.or(c.1) == Some(false)))",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "only-the-used-part-of-a-column",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "&& splits_array(sh, src)",
-   "new": "&& splits_array(sh, clip.range)",
+   "name": "unformatted-always-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "(b.len() < all as usize).then_some((None, None))",
+   "new": "Some((None, None)).filter(|_| all > 0)",
    "expect": [
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "unformatted-never-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "(b.len() < all as usize).then_some((None, None))",
+   "new": "(b.len() > all as usize).then_some((None, None))",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   }
  ],
- "sha": "14a20bea688ca3ef5be01c14ae7ae2eedeb189bb",
- "name": "array-cut"
+ "sha": "dd4a194613ac5492b17de57207fd6fb3b6f7273b",
+ "name": "line-locks"
 }
