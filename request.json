@@ -33,48 +33,49 @@
   "test",
   "-p",
   "gridcraft-functions",
-  "--lib",
-  "financial"
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
-   "new": "coup_daysnc(sys, &c, settle, freq, basis)?",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - rest)",
+   "new": "v - m)",
    "expect": [
-    "bond_days_to_the_next_coupon_complete_the_period",
-    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+    "a_common_offset_does_not_change_deviations",
+    "equal_values_have_no_spread",
+    "variance_ignores_a_common_offset",
+    "groupby_variance_ignores_a_common_offset"
    ]
   },
   {
-   "name": "rest-of-period-always",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
-   "new": "e - a",
+   "name": "rest-into-mean",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - rest)",
+   "new": "v - (m + rest))",
    "expect": [
-    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "actual-days-late-with-coupons-to-come",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "if c.num == 1.0 && a >= e {",
-   "new": "if a >= e {",
+   "name": "no-overflow-guard",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "let rest = if rest.is_finite() { rest } else { 0.0 };",
+   "new": "",
    "expect": [
-    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+    "slope_survives_deviations_whose_sum_overflows"
    ]
   },
   {
-   "name": "clamped-at-zero",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
-   "new": "(e - a).max(0.0)",
+   "name": "pairs-one-pass-y",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "zip(deviations(y, my))",
+   "new": "zip(y.iter().map(|v| v - my))",
    "expect": [
-    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+    "a_common_offset_does_not_change_deviations"
    ]
   }
  ],
- "sha": "876825e1af646ecd519071f53d7cf5934510b03c",
- "name": "coupon-days"
+ "sha": "39bf92bf48dd71e36e73cf9aeb2c614df824d65b",
+ "name": "centred-dev"
 }
