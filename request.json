@@ -1,18 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,62 +27,85 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
-  "a_custom_shape"
+  "--",
+  "editing_a_long_number_shows_its_digits_and_keeps_general",
+  "the_edit_text_of_a_number_reads_back_as_the_same_number",
+  "editing_a_long_number_changes_neither_its_value_nor_its_format"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let no_path = sp.child(\"custGeom\").is_some_and(",
-   "new": "let no_path = sp.child(\"custGeom\").is_some_and(|_| false) && sp.child(\"custGeom\").is_some_and(",
+   "file": "crates/engine/src/display.rs",
+   "old": "    without_exponent(&text).unwrap_or(text)",
+   "new": "    let _ = without_exponent; text",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "editing_a_long_number_shows_its_digits_and_keeps_general",
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   },
   {
-   "name": "every-custom-geometry",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
-   "new": "l.kids(\"path\").any(|p| p.children.is_empty()) || l.children.len() == 1",
+   "name": "percent-gets-digits",
+   "file": "crates/engine/src/display.rs",
+   "old": "    if code.ends_with('%') || !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
+   "new": "    if false && !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
    "expect": [
-    "a_custom_shape_with_a_path_keeps_its_fill_and_outline"
+    "editing_a_long_number_changes_neither_its_value_nor_its_format"
    ]
   },
   {
-   "name": "only-an-empty-list",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
-   "new": "l.children.is_empty()",
+   "name": "percent-last-section-only",
+   "file": "crates/engine/src/display.rs",
+   "old": "    if code.ends_with('%') || !matches!(",
+   "new": "    if !matches!(",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "editing_a_long_number_changes_neither_its_value_nor_its_format"
    ]
   },
   {
-   "name": "outline-stays",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "(Color::Auto, outline::Outline { color: Color::Auto, no_line: true, width_pt: None })",
-   "new": "(Color::Auto, outline::read(ln, None, None))",
+   "name": "limit-off-by-one",
+   "file": "crates/engine/src/display.rs",
+   "old": "const MAX_PLAIN_NUMBER_CHARS: usize = 21;",
+   "new": "const MAX_PLAIN_NUMBER_CHARS: usize = 20;",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   },
   {
-   "name": "saved-without-no-fill",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "format.no_fill = no_path || sp.child(",
-   "new": "format.no_fill = sp.child(",
+   "name": "one-zero-too-few",
+   "file": "crates/engine/src/display.rs",
+   "old": "zeros(exp + 1 - digits.len() as i32)",
+   "new": "zeros(exp - digits.len() as i32)",
    "expect": [
-    "a_custom_shape_without_a_path_paints_no_box"
+    "editing_a_long_number_shows_its_digits_and_keeps_general",
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+   ]
+  },
+  {
+   "name": "sign-counted",
+   "file": "crates/engine/src/display.rs",
+   "old": "(plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
+   "new": "(sign.len() + plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
+   "expect": [
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   }
  ],
- "sha": "4273f93bc346460e1c223d9de112f7bb4cfa818c",
- "name": "empty-path"
+ "sha": "7c037344a53b6c7e91bc16135ecb43c4ca7ea8cc",
+ "name": "long-number"
 }
