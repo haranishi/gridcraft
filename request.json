@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,48 +41,121 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "sparklines"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "refused_click"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "                sh.sparklines.retain(|sp| !cleared(sp.cell));\n",
-   "new": "                let _ = &mut sh.sparklines;\n",
+   "name": "sort-ascending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "clear_all_removes_sparklines"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "every-clear",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "            if what == \"all\" {\n                sh.sparklines.retain",
-   "new": "            if !what.is_empty() {\n                sh.sparklines.retain",
+   "name": "sort-descending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "clear_all_removes_sparklines"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "filtered-rows",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "sh.sparklines.retain(|sp| !cleared(sp.cell));",
-   "new": "sh.sparklines.retain(|sp| !whole.contains(sp.cell));",
+   "name": "clear-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
+   "new": "let _ = app.run(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
    "expect": [
-    "clear_all_removes_sparklines"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "locked",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "for &c in notes.chain(links).chain(sparklines).filter(",
-   "new": "for &c in notes.chain(links).chain(sparklines.take(0)).filter(",
+   "name": "apply-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", p);",
+   "new": "let _ = app.run(\"data.filterBy\", p);",
    "expect": [
-    "clear_all_removes_sparklines"
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "fill-handle",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "new": "let _ = app.run(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "checkbox",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
+   "new": "let _ = app.run(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "replace-silent",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),\n",
+   "new": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(_) => {}\n",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "replace-goes-on",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "                match app.run(\"edit.replace\", p) {\n                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n",
+   "new": "                let done = app.run(\"edit.replace\", p);\n                let _ = app.run(\"edit.find\", base.clone());\n                match done {\n                    Ok(_) => {}\n",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "column-width",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
+   "new": "let _ = app.run(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "row-height",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
+   "new": "let _ = app.run(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "column-width-while-down",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "let ok = app.session.run(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})).is_ok();",
+   "new": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})); let ok = false;",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
+   ]
+  },
+  {
+   "name": "enter-closes-its-own-message",
+   "file": "crates/ui-egui/src/app.rs",
+   "old": "ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));",
+   "new": "",
+   "expect": [
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   }
  ],
- "sha": "c278a8dfed2af0d575b70e85ed6c00ed372e20a7",
- "name": "spark-clear"
+ "sha": "6658745f078af0e068e76f514ae2df765409b617",
+ "name": "say-why"
 }
