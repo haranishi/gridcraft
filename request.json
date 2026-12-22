@@ -43,91 +43,130 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_painted_format_unlocks"
+  "cmd::edit::tests::"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
-   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        if lines_too {\n            let from",
+   "new": "        if false && lines_too {\n            let from",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "a-cut-leaves-the-format",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if lines_too && !source.is_protected() {",
+   "new": "if false && !source.is_protected() {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "protected-sheet-changes",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected());",
+   "new": "            && cx.wb.sheet(dest_sheet).is_some();",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "skip-blanks-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && !link\n            && !skip_blanks\n            && op == \"none\"\n",
+   "new": "            && !link\n            && op == \"none\"\n",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "values-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && matches!(what, What::All | What::AllExceptBorders | What::Formats)\n            && cx.wb",
+   "new": "            && cx.wb",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "formats-bring-the-size",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info = if what == What::Formats {",
+   "new": "info = if false {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "borders-come-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::AllExceptBorders && (info.style",
+   "new": "if false && (info.style",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "format-number-as-it-is",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
+   "new": "",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "own-standard-width",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let standard = Some(from.default_col_width).filter(|w| !rows && Some(*w) != own_standard);",
+   "new": "let standard: Option<f32> = own_standard.filter(|_| false);",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "hidden-column-shows",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = false;",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same",
+    "rows_a_filter_hides_show_where_they_are_moved"
+   ]
+  },
+  {
+   "name": "filtered-row-stays-hidden",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = info.hidden;",
+   "expect": [
+    "rows_a_filter_hides_show_where_they_are_moved"
    ]
   },
   {
    "name": "columns-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "cols.iter().any(|c| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]))",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
+   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
+   "name": "cut-loses-the-format-a-protected-sheet-refuses",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if lines_too && !source.is_protected() {",
+   "new": "if whole && !source.is_protected() {",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "lines-on-their-own",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().chain(&cols).any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "column-outranks-row",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| cols.iter().any(|c| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1])))",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "was-unlocked-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| cols.iter().any(|c| !r.1.or(c.1).unwrap_or(default[1])))",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "unformatted-always-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "(b.len() < all as usize).then_some((None, None))",
-   "new": "Some((None, None)).filter(|_| all > 0)",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "unformatted-never-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "(b.len() < all as usize).then_some((None, None))",
-   "new": "(b.len() > all as usize).then_some((None, None))",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
-   ]
-  },
-  {
-   "name": "default-always-locked",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
-   "new": "[old.0, new.0].map(|_| true)",
-   "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   }
  ],
- "sha": "11dcdae78c58b89b53fa0608e515e699a99fedb8",
- "name": "line-locks"
+ "sha": "f91a0f66e4451f8ea00a60e8ed1fecd4f00ae0b3",
+ "name": "whole-lines"
 }
