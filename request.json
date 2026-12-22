@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "xlsx",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-xlsx"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-xlsx",
    "--all-targets",
    "--",
    "-D",
@@ -27,99 +27,63 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "refused_click"
+  "gridcraft-xlsx",
+  "--lib"
  ],
  "breaks": [
   {
-   "name": "sort-ascending",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
-   "new": "let _ = app.run(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
+   "name": "original",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "            \"br\" => \"\\n\",\n",
+   "new": "",
    "expect": [
-    "refused_clicks::a_refused_click_says_why"
+    "a_line_break_in_a_paragraph_starts_a_new_line",
+    "titles_keep_the_line_breaks_in_a_paragraph"
    ]
   },
   {
-   "name": "sort-descending",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
-   "new": "let _ = app.run(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
+   "name": "mixed-maths-skips-them",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "        } else if e.name == \"br\" {\n            append(\"\\n\", out);\n",
+   "new": "",
    "expect": [
-    "refused_clicks::a_refused_click_says_why"
+    "fallback_uses_one_alternative_and_ignores_properties"
    ]
   },
   {
-   "name": "clear-filter",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
-   "new": "let _ = app.run(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
+   "name": "title-of-the-newer-charts-skips-them",
+   "file": "crates/xlsx/src/chartex.rs",
+   "old": "filter(|t| t.kids(\"p\").any(|p| p.child(\"br\").is_some()))",
+   "new": "filter(|_| false)",
    "expect": [
-    "refused_clicks::a_refused_click_says_why"
+    "titles_keep_the_line_breaks_in_a_paragraph"
    ]
   },
   {
-   "name": "apply-filter",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.filterBy\", p);",
-   "new": "let _ = app.run(\"data.filterBy\", p);",
+   "name": "a-space-instead",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "            \"br\" => \"\\n\",\n",
+   "new": "            \"br\" => \" \",\n",
    "expect": [
-    "refused_clicks::a_refused_click_says_why"
+    "a_line_break_in_a_paragraph_starts_a_new_line",
+    "titles_keep_the_line_breaks_in_a_paragraph"
    ]
   },
   {
-   "name": "fill-handle",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
-   "new": "let _ = app.run(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "name": "title-of-the-newer-charts-loses-its-fields",
+   "file": "crates/xlsx/src/chartex.rs",
+   "old": "title: broken.map(math_body_text).or(dc.title),",
+   "new": "title: broken.map(body_text).or(dc.title),",
    "expect": [
-    "refused_clicks::a_refused_click_says_why"
-   ]
-  },
-  {
-   "name": "checkbox",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
-   "new": "let _ = app.run(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
-   "expect": [
-    "refused_clicks::a_refused_click_says_why"
-   ]
-  },
-  {
-   "name": "replace-silent",
-   "file": "crates/ui-egui/src/dialogs/find.rs",
-   "old": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),\n",
-   "new": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(_) => {}\n",
-   "expect": [
-    "refused_clicks::a_refused_click_says_why"
-   ]
-  },
-  {
-   "name": "replace-goes-on",
-   "file": "crates/ui-egui/src/dialogs/find.rs",
-   "old": "                match app.run(\"edit.replace\", p) {\n                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n",
-   "new": "                let done = app.run(\"edit.replace\", p);\n                let _ = app.run(\"edit.find\", base.clone());\n                match done {\n                    Ok(_) => {}\n",
-   "expect": [
-    "refused_clicks::a_refused_click_says_why"
+    "titles_keep_the_line_breaks_in_a_paragraph"
    ]
   }
  ],
- "sha": "0143bbbdad910262383ed14b2ce84618da6ba67f",
- "name": "say-why"
+ "sha": "810cdc5febce6c27df89d1c06a989c1c0bbfb8aa",
+ "name": "line-breaks"
 }
