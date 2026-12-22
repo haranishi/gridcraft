@@ -3939,6 +3939,38 @@ fn autosum_over_a_whole_row_totals_it_after_the_data() {
 }
 
 #[test]
+fn autosum_over_whole_columns_totals_them_below_the_data() {
+    for (range, totals) in [
+        ("B:B", vec![("B4", "SUM(B1:B3)")]),
+        ("A:B", vec![("A4", "SUM(A1:A3)"), ("B4", "SUM(B1:B3)")]),
+        ("A1:XFD1048576", vec![("A4", "SUM(A1:A3)"), ("B4", "SUM(B1:B3)")]),
+        ("B:C", vec![("C1", "SUM(B1)"), ("C2", "SUM(B2)"), ("C3", "SUM(B3)")]),
+    ] {
+        let mut s = s();
+        s.execute("range.setValues", json!({"range": "A1", "values": [[1, 2], [3, 4], [5, 6]]})).unwrap();
+        s.execute("formulas.autoSum", json!({"range": range})).unwrap();
+        for (cell, formula) in &totals {
+            assert_eq!(formula_at(&s, cell).as_deref(), Some(*formula), "{range}: {cell}");
+        }
+        assert_eq!(s.doc().unwrap().wb.active().unwrap().cells.len(), 6 + totals.len(), "{range}");
+    }
+    // One value alone gets its total below, not beside it as a row does. The values a formula
+    // spills are data too: a total among them would block it.
+    for (input, range, total, formula) in [
+        ("7", "A:A", "A2", "SUM(A1)"),
+        ("=SEQUENCE(3)", "A:A", "A4", "SUM(A1:A3)"),
+        ("=SEQUENCE(1,3)", "1:1", "D1", "SUM(A1:C1)"),
+        ("=SEQUENCE(2,2)", "A:B", "B3", "SUM(B1:B2)"),
+    ] {
+        let mut s = s();
+        s.execute("cell.set", json!({"cell": "A1", "input": input})).unwrap();
+        s.execute("formulas.autoSum", json!({"range": range})).unwrap();
+        assert_eq!(formula_at(&s, total).as_deref(), Some(formula), "{input} {range}");
+        assert!(v(&s, "A1").is_number(), "{input} {range}");
+    }
+}
+
+#[test]
 fn autosum_fills_a_selections_empty_last_column_and_row() {
     // As in Excel: an empty last column takes each row's total, an empty last row each column's,
     // and with both the corner takes the total of the block.
