@@ -6,6 +6,18 @@
    "--no-fail-fast",
    "-p",
    "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-mcp"
   ]
  ],
  "checks": [
@@ -43,193 +55,46 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "cmd::edit::tests::"
+  "one_copied_cell"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        if lines_too {\n            let from",
-   "new": "        if false && lines_too {\n            let from",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    text.shrink_to_fit();\n",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "whole_lines_pasted_into_another_workbook_look_the_same"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "a-cut-leaves-the-format",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if lines_too && !source.is_protected() {",
-   "new": "if false && !source.is_protected() {",
+   "name": "every-range",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if text.len() > 1 {",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "protected-sheet-changes",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected());",
-   "new": "            && cx.wb.sheet(dest_sheet).is_some();",
+   "name": "empty-cell-copies-nothing",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if range.is_single() {",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "skip-blanks-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && !link\n            && !skip_blanks\n            && op == \"none\"\n",
-   "new": "            && !link\n            && op == \"none\"\n",
+   "name": "line-breaks-inside-go-too",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    if range.is_single() && text.len() > 1 {\n        text = text.replace('\\n', \"\");\n    }\n",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "values-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && matches!(what, What::All | What::AllExceptBorders | What::Formats)\n            && cx.wb",
-   "new": "            && cx.wb",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "formats-bring-the-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info = if what == What::Formats {",
-   "new": "info = if false {",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "borders-come-along",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what == What::AllExceptBorders && (info.style",
-   "new": "if false && (info.style",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "format-number-as-it-is",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
-   "new": "",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "standard-size-forgotten",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let mut standard = sizes_differ.then(|| size(from));",
-   "new": "let mut standard = (sizes_differ && false).then(|| size(from));",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "hidden-column-shows",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
-   "new": "(false && info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same",
-    "rows_a_filter_hides_show_where_they_are_moved"
-   ]
-  },
-  {
-   "name": "filtered-row-stays-hidden",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
-   "new": "(info.hidden && info.outline == 0)",
-   "expect": [
-    "rows_a_filter_hides_show_where_they_are_moved"
-   ]
-  },
-  {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
-   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "cut-loses-the-format-a-protected-sheet-refuses",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if lines_too && !source.is_protected() {",
-   "new": "if whole && !source.is_protected() {",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "standard-height-forgotten",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let mut standard = sizes_differ.then(|| size(from));",
-   "new": "let mut standard = (sizes_differ && !rows).then(|| size(from));",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "every-line-gets-a-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if all && standard.take().is_some() {",
-   "new": "if all && false && standard.take().is_some() {",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "height-goes-with-the-next-edit",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let custom = info.custom || (rows && standard.is_some());",
-   "new": "let custom = info.custom;",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "filter-there-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "\n                            || (rows && filtered_there.contains(&line));",
-   "new": ";\n                        let _ = &filtered_there;",
-   "expect": [
-    "cmd::edit::tests::rows_pasted_onto_ones_a_filter_hides_stay_hidden"
-   ]
-  },
-  {
-   "name": "fitted-height-is-lost",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let custom = info.custom || (rows && standard.is_some());",
-   "new": "let custom = info.custom || (rows && info.size.is_none() && standard.is_some());",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "collapsed-line-stays-hidden",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
-   "new": "(info.hidden && !(rows && filtered.contains(&source_line)))",
-   "expect": [
-    "a_collapsed_group_hides_only_its_own_lines"
-   ]
-  },
-  {
-   "name": "collapsed-group-there-shows",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "\n                            || (own.hidden && own.outline > 0)",
-   "new": "",
-   "expect": [
-    "a_collapsed_group_hides_only_its_own_lines"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   }
  ],
- "sha": "14c4bb953013893f9902847fed136b2c6f549bd7",
- "name": "whole-lines"
+ "sha": "d4c51f585d74a99b706fcc32f1a3546684be1d6c",
+ "name": "copy-one-cell"
 }
