@@ -5,13 +5,13 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-formula"
+   "gridcraft-model"
   ],
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-calc"
+   "gridcraft-xlsx"
   ],
   [
    "test",
@@ -24,9 +24,9 @@
   [
    "clippy",
    "-p",
-   "gridcraft-formula",
+   "gridcraft-model",
    "-p",
-   "gridcraft-calc",
+   "gridcraft-xlsx",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -56,133 +56,177 @@
  ],
  "test": [
   "test",
-  "--no-fail-fast",
   "-p",
-  "gridcraft-formula",
-  "-p",
-  "gridcraft-calc",
-  "-p",
-  "gridcraft-engine",
-  "--",
-  "unquoted",
-  "stacking_"
+  "gridcraft-xlsx",
+  "--lib",
+  "kept_groups"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/formula/src/lexer.rs",
-     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
-    },
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": ".filter(|_| self.on).and_then(drawing_children)",
+   "new": ".filter(|_| false).and_then(drawing_children)",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+    "a_group_is_written_back_with_its_picture_and_chart",
+    "objects_beside_a_group_get_ids_the_group_does_not_use",
+    "a_group_in_alternate_content_is_kept_with_its_alternatives",
+    "links_in_a_group_keep_their_targets",
+    "a_group_keeps_the_default_namespace_of_its_drawing"
    ]
   },
   {
-   "name": "name-read-but-span-joined-to-a-row",
-   "edits": [
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
+   "name": "strict-files-kept",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": ".filter(|_| self.on).and_then(drawing_children)",
+   "new": ".and_then(drawing_children)",
    "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+    "a_group_that_cannot_be_kept_whole_is_skipped"
    ]
   },
   {
-   "name": "a-space-in-a-name",
+   "name": "relationship-ids-not-mapped",
+   "file": "crates/xlsx/src/passthrough/write.rs",
+   "old": "d.elements.iter().filter_map(|e| remap(&e.xml, &ids)).collect()",
+   "new": "d.elements.iter().map(|e| e.xml.clone()).collect()",
+   "expect": [
+    "a_group_is_written_back_with_its_picture_and_chart"
+   ]
+  },
+  {
+   "name": "object-ids-repeat",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "(2usize..).filter(|id| !taken.contains(id))",
+   "new": "(2usize..).filter(|_| true)",
+   "expect": [
+    "objects_beside_a_group_get_ids_the_group_does_not_use"
+   ]
+  },
+  {
+   "name": "no-drawing-part-for-groups-alone",
+   "file": "crates/xlsx/src/sheet_write.rs",
+   "old": " && groups.is_none()",
+   "new": "",
+   "expect": [
+    "a_group_is_written_back_with_its_picture_and_chart"
+   ]
+  },
+  {
+   "name": "groups-in-front",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "None => format!(\"{head}>{groups}{}\", rest.strip_prefix('>').unwrap_or(rest)),",
+   "new": "None => format!(\"{}{groups}</xdr:wsDr>\", format!(\"{head}{rest}\").trim_end_matches(\"</xdr:wsDr>\")),",
+   "expect": [
+    "objects_beside_a_group_get_ids_the_group_does_not_use"
+   ]
+  },
+  {
+   "name": "charts-take-the-budget-first",
+   "file": "crates/xlsx/src/read.rs",
+   "old": "        kept.groups(&mut cx, &mut sheet);\n        kept.charts(&mut cx, &mut sheet);\n",
+   "new": "        kept.charts(&mut cx, &mut sheet);\n        kept.groups(&mut cx, &mut sheet);\n",
+   "expect": [
+    "a_group_is_kept_before_a_chart_that_can_be_written_again"
+   ]
+  },
+  {
+   "name": "tied-content-kept",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "if tree.descendants().any(|e| GROUP_TIES.contains(&e.local())) {",
+   "new": "if tree.descendants().any(|e| GROUP_TIES.len() > 99 && GROUP_TIES.contains(&e.local())) {",
+   "expect": [
+    "a_group_that_cannot_be_kept_whole_is_skipped"
+   ]
+  },
+  {
+   "name": "objects-doubled",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": ".partition(|(child, _)| shown.contains(child))",
+   "new": ".partition(|(child, _)| shown.len() > 99 && shown.contains(child))",
+   "expect": [
+    "a_group_that_cannot_be_kept_whole_is_skipped"
+   ]
+  },
+  {
+   "name": "undeclared-prefix-written",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "if !undeclared(&xml).is_some_and(|missing| missing.is_empty()) {",
+   "new": "if undeclared(&xml).is_none() {",
+   "expect": [
+    "a_group_that_cannot_be_kept_whole_is_skipped"
+   ]
+  },
+  {
+   "name": "document-type-ignored",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "Event::DocType(_) | Event::Eof => return None,",
+   "new": "Event::Eof => return None,",
+   "expect": [
+    "a_group_that_cannot_be_kept_whole_is_skipped"
+   ]
+  },
+  {
+   "name": "compatibility-list-lost",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "let xml = with_decls(child, &lists);",
+   "new": "let xml = with_decls(child, &lists[lists.len()..]);",
+   "expect": [
+    "a_group_in_alternate_content_is_kept_with_its_alternatives"
+   ]
+  },
+  {
+   "name": "declarations-pile-up",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": ".is_none_or(|p| missing.contains(p))",
+   "new": ".is_none_or(|p| !p.is_empty() || missing.contains(p))",
+   "expect": [
+    "objects_beside_a_group_get_ids_the_group_does_not_use"
+   ]
+  },
+  {
+   "name": "empty-fallback-loses-the-group",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "                .or_else(|| obj_el.child(\"Choice\").filter(|c| c.child(\"grpSp\").is_some()))\n",
+   "new": "",
+   "expect": [
+    "a_group_in_alternate_content_is_kept_with_its_alternatives"
+   ]
+  },
+  {
+   "name": "cell-link-refused",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "if root.external || root.target.starts_with('#') {",
+   "new": "if root.external {",
+   "expect": [
+    "links_in_a_group_keep_their_targets"
+   ]
+  },
+  {
+   "name": "kept-total-ignored",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "size > MAX_FRAGMENT.min(self.budget)",
+   "new": "size > MAX_FRAGMENT",
+   "expect": [
+    "a_group_that_cannot_be_kept_whole_is_skipped"
+   ]
+  },
+  {
+   "name": "native-save-says-nothing",
+   "file": "crates/engine/src/cmd/file/losses.rs",
+   "old": ".is_some_and(|p| p.drawing.is_some())",
+   "new": ".is_some_and(|p| p.drawing.is_some() && p.is_empty())",
+   "expect": [
+    "a_native_save_names_the_sheets_whose_grouped_shapes_it_leaves_out"
+   ],
    "test": [
     "test",
     "-p",
-    "gridcraft-formula",
+    "gridcraft-engine",
     "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-   "new": "!c.is_ascii() && !c.is_control()",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "rest-of-an-external-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "if new_name {",
-   "new": "if new_name || starts_sheet_name(other) {",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "last-name-of-a-span",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
-   "new": "is_word_char(c)",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "an-error-ends-the-stack",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "if area.range.is_single() { Value::from(Array::scalar(value)) } else { value }",
-   "new": "value",
-   "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet"
-   ]
-  },
-  {
-   "name": "each-area-counts-as-an-argument",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "if evaluated.len() > args.len() {",
-   "new": "if evaluated.len() > args.len() && spec.accepts(evaluated.len()) {",
-   "expect": [
-    "stacking_more_sheets_than_a_function_takes_arguments"
+    "a_native_save_names"
    ]
   }
  ],
- "sha": "954284de749dfa4d1744159163210f1649b350f9",
- "name": "sheet-name"
+ "sha": "b22633977fa3900064e6a4a09f524fd9af433b84",
+ "name": "kept-groups"
 }
