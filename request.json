@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,40 +41,50 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "copy_outline"
+  "gridcraft-engine",
+  "--lib",
+  "scenario"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/grid/selection.rs",
-   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
-   "new": "d.wb.active_sheet() == clip.sheet)",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            Value::Bool(_) => Value::text(s),\n",
+   "new": "",
    "expect": [
-    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
+    "scenario_summary_calculates_with_the_type_the_scenario_captured",
+    "scenario_summary_reads_given_booleans_and_text_as_they_are"
    ]
   },
   {
-   "name": "any-sheet",
-   "file": "crates/ui-egui/src/grid/selection.rs",
-   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
-   "new": "clip.live_sheet(&d.wb).is_some())",
+   "name": "true-only",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            Value::Bool(_) => Value::text(s),",
+   "new": "            Value::Bool(true) => Value::text(s),",
    "expect": [
-    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
+    "scenario_summary_calculates_with_the_type_the_scenario_captured"
    ]
   },
   {
-   "name": "fall-back-to-old-index",
-   "file": "crates/ui-egui/src/grid/selection.rs",
-   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
-   "new": "clip.live_sheet(&d.wb).unwrap_or(clip.sheet) == d.wb.active_sheet())",
+   "name": "all-strings-text",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            value => value,\n        },",
+   "new": "            _ => Value::text(s),\n        },",
    "expect": [
-    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
+    "scenario_summary_calculates_with_the_type_the_scenario_captured"
+   ]
+  },
+  {
+   "name": "booleans-as-text",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "        Json::Bool(b) => Value::Bool(*b),",
+   "new": "        Json::Bool(b) => Value::text(if *b { \"TRUE\" } else { \"FALSE\" }),",
+   "expect": [
+    "scenario_summary_calculates_with_the_type_the_scenario_captured",
+    "scenario_summary_reads_given_booleans_and_text_as_they_are"
    ]
   }
  ],
- "sha": "1a3dfd5c7824e50668c6e444ac0fe79f8e044ca5",
- "name": "copy-outline"
+ "sha": "c96f7e747068c421578c759285d5b11a54f56fb5",
+ "name": "scenario-text"
 }
