@@ -1,11 +1,11 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
@@ -13,6 +13,8 @@
    "clippy",
    "-p",
    "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,75 +43,31 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "pasted_column_widths"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "fill_options_button"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
-   "new": "let info = copied;",
+   "name": "the-fill-stays-undone",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "            let _ = app.run(\"edit.redo\", json!({}));\n",
+   "new": "",
    "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
+    "a_refused_choice_leaves_the_fill_the_drag_made"
    ]
   },
   {
-   "name": "format-number-comes-along",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
-   "new": "let info = LineInfo { size: copied.size.or(standard), outline: own.outline, collapsed: own.collapsed, ..copied };",
+   "name": "the-button-goes-away",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "        set_fill_tag(app, tag.src, tag.target);\n",
+   "new": "",
    "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
-   ]
-  },
-  {
-   "name": "outline-group-comes-along",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
-   "new": "let info = LineInfo { size: copied.size.or(standard), style: own.style, collapsed: own.collapsed, ..copied };",
-   "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
-   ]
-  },
-  {
-   "name": "standard-width-is-skipped",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let copied = src_sheet.cols.get(&from).copied().unwrap_or_default();",
-   "new": "let Some(copied) = src_sheet.cols.get(&from).copied() else { continue };",
-   "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
-   ]
-  },
-  {
-   "name": "another-sheets-standard-width-is-not-the-same",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "copied.size.or(standard)",
-   "new": "copied.size",
-   "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
-   ]
-  },
-  {
-   "name": "first-column-when-transposed",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "src.end.col } else { src.start.col + dc % w }",
-   "new": "src.start.col } else { src.start.col + dc % w }",
-   "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
-   ]
-  },
-  {
-   "name": "columns-without-settings-are-stored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if info != LineInfo::default() {",
-   "new": "if dc < u32::MAX {",
-   "expect": [
-    "pasted_column_widths_bring_nothing_but_the_widths"
+    "a_refused_choice_leaves_the_fill_the_drag_made"
    ]
   }
  ],
- "sha": "fff5f3bec8386598ad244acbefc59b7f53ed75ad",
- "name": "paste-widths"
+ "sha": "40433f3818709c00499fa325e99fa6470f8618bc",
+ "name": "protect-formats"
 }
