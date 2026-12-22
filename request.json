@@ -44,30 +44,84 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "a_cut_is_not_pasted",
-  "array",
-  "cut_"
+  "a_table_without_rows",
+  "deleting_all_table_data",
+  "table_"
  ],
  "breaks": [
   {
-   "name": "no-check",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::check_arrays(cx.before, &cx.wb)?;",
-   "new": "",
+   "name": "only-with-a-total-row",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "t.totals_range().is_some_and(|r| deletes(r.start.row))",
+   "new": "t.totals_range().is_none_or(|r| deletes(r.start.row))",
    "expect": [
-    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+    "tests::a_table_without_rows_keeps_a_blank_one"
    ]
   },
   {
-   "name": "references-first-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "                anchor != c\n                    &&",
-   "new": "                anchor == c\n                    &&",
+   "name": "only-exactly-its-rows",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "count >= body.height()",
+   "new": "count == body.height()",
    "expect": [
-    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "not-with-the-total-row-gone",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "t.totals_range().is_some_and(|r| deletes(r.start.row))",
+   "new": "false",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "not-for-cells",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let keeps_row = !left && s.doc()",
+   "new": "let keeps_row = false && !left && s.doc()",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "note-and-link-stay",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    sh.comments.retain(|c, _| !r.contains(*c));\n    sh.hyperlinks.retain(|c, _| !r.contains(*c));\n}\n\nfn delete_lines",
+   "new": "}\n\nfn delete_lines",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "content-stays-in-cells",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "empty_cells(cx.sheet_mut(sheet)?, RangeRef::new(r.start, CellRef::new(r.start.row, r.end.col)));",
+   "new": "",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "one-row-too-many",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            r.start.row += 1;\n",
+   "new": "",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "last-row-goes",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            if r.height() == 1 {\n",
+   "new": "            if false {\n",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
    ]
   }
  ],
- "sha": "4809e067455569d070e3dc3b34ed6e89823ffb35",
- "name": "move-array"
+ "sha": "25d32cb883707a66cce7a91b2b24d773ae6dd54e",
+ "name": "empty-table"
 }
