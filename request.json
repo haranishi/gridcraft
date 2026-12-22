@@ -43,118 +43,116 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_table_of_whole"
+  "whole_rows_and_columns_are_formatted"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if false\n",
+   "name": "crossing-cells-skipped",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                cells.extend(crossing_cells(sh, *r, differs)?);\n",
+   "new": "                let _ = crossing_cells(sh, *r, differs)?;\n",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_cols()\n",
+   "name": "row-starts-plain",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
+   "new": "let base = StyleId::default();",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_rows()\n",
+   "name": "all-through-columns-only",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                if full_rows && full_cols {\n                    lines.extend(",
+   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "every-selection",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.count() > 0\n",
+   "name": "formatted-rows-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect()",
+   "new": "Vec::new()",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "far-edges-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
-   "new": "r.end = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r).end;",
+   "name": "formatted-columns-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "(0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect()",
+   "new": "Vec::new()",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "formatted-cells-count",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".filter(|(_, cell)| cell.has_content())",
-   "new": "",
+   "name": "rows-compare-the-old-formats",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| (if by_rows { st != base } else { after(st) != st }) || guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "ends-with-the-sheet",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
-   "new": "drop((held, spilled));\n        r = sh.used_range().and_then(|u| r.intersection(&u)).unwrap_or(r);",
+   "name": "unchanged-rows-count",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| (!by_rows || after(st) != after(base)) || guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "spilled-values-forgotten",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
-   "new": "drop(spilled);\n        r = held.map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "name": "permissions-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || false && guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "headers-alone-are-data",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".is_text()) && r.start.row < last_row)",
-   "new": ".is_text()) && r.height() > 1)",
+   "name": "every-column-differs",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| !by_rows || after(st) != after(base) || guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "one-row-is-headers",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".is_text()) && r.start.row < last_row)",
-   "new": ".is_text()) && r.start.row <= last_row)",
+   "name": "no-limit",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "    if cells.len() > 4_000_000 {\n        return Err(bad(\"format\"",
+   "new": "    if cells.len() > 4_000_001 {\n        return Err(bad(\"format\"",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "no-row-for-the-data",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if header && r.height() == 1 {\n",
-   "new": "    if false && header && r.height() == 1 {\n",
+   "name": "tried-formats-count",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
+   "new": "                cache.extend(trial.iter().map(|(old, new)| (*old, *new)));\n                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
-   ]
-  },
-  {
-   "name": "added-row-in-another-table",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "any(|t| t.range.intersects(&r))) {\n        return Err(EngineError::Other(\"A table can't overlap another table.\".into()));",
-   "new": "any(|t| t.range.intersects(&r) && (r.height() != 2 || t.range.contains(r.start)))) {\n        return Err(EngineError::Other(\"A table can't overlap another table.\".into()));",
-   "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "format_cells_warns_that_font_effects_are_not_drawn"
+   ],
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-engine",
+    "--lib",
+    "format_cells_warns"
    ]
   }
  ],
- "sha": "9533ad3fff5d0e0539d84cdc67d1bf26014acd14",
- "name": "subtotal-lines"
+ "sha": "33fcf7dcef08c362adba908c903bf9c960ed60f3",
+ "name": "line-cross"
 }
