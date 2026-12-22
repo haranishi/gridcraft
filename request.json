@@ -44,92 +44,85 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "pivot"
+  "a_table_without_rows",
+  "deleting_all_table_data",
+  "table_",
+  "cells_deleted_beside"
  ],
  "breaks": [
   {
-   "name": "cells-shift-without-it",
+   "name": "only-with-a-total-row",
    "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    super::pivot::shift_reports(sh, e);\n",
+   "old": "t.totals_range().is_some_and(|r| deletes(r.start.row))",
+   "new": "t.totals_range().is_none_or(|r| deletes(r.start.row))",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "only-exactly-its-rows",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "count >= body.height()",
+   "new": "count == body.height()",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "not-for-cells",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let keeps_row = !left && s.doc()",
+   "new": "let keeps_row = false && !left && s.doc()",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "note-and-link-stay",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    sh.comments.retain(|c, _| !r.contains(*c));\n    sh.hyperlinks.retain(|c, _| !r.contains(*c));\n}\n\nfn delete_lines",
+   "new": "}\n\nfn delete_lines",
+   "expect": [
+    "tests::a_table_without_rows_keeps_a_blank_one"
+   ]
+  },
+  {
+   "name": "content-stays-in-cells",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "empty_cells(cx.sheet_mut(sheet)?, RangeRef::new(r.start, CellRef::new(r.start.row, r.end.col)));",
    "new": "",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "tests::a_table_without_rows_keeps_a_blank_one"
    ]
   },
   {
-   "name": "cut-moves-without-it",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
+   "name": "one-row-too-many",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            r.start.row += 1;\n",
    "new": "",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "tests::a_table_without_rows_keeps_a_blank_one"
    ]
   },
   {
-   "name": "other-sheet-without-it",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
-   "new": "",
+   "name": "last-row-goes",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            if r.height() == 1 {\n",
+   "new": "            if false {\n",
    "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+    "tests::a_table_without_rows_keeps_a_blank_one"
    ]
   },
   {
-   "name": "part-of-a-report-counts",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": ".filter(|to| (to.height(), to.width()) == (from.height(), from.width()))",
-   "new": "",
+   "name": "other-cells-too",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": ".map(RangeRef::width).sum::<u32>() == r.width()",
+   "new": ".map(RangeRef::width).sum::<u32>() > 0",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "anchor-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.anchor = shift(pt.anchor);\n",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "area-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.last_range = pt.last_range.map(|r| RangeRef::new(shift(r.start), shift(r.end)));\n",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "source-of-the-old-sheet",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "pt.source = pv::range_text(&sh.name, range);",
-   "new": "let _ = pv::range_text(&sh.name, range);",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "name-taken-there",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "            pt.name = next_pivot_name(wb);\n",
-   "new": "            let _ = next_pivot_name(wb);\n",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "chart-link-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
-   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+    "tests::cells_deleted_beside_a_table_leave_no_blank_row"
    ]
   }
  ],
- "sha": "e40e6e1b4304c620a3f36982f0c51310d69476ba",
- "name": "pivot-move"
+ "sha": "5aab18fe3d1dab5f0f1befdb918091e5d36995b2",
+ "name": "empty-table"
 }
