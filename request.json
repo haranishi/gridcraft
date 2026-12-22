@@ -43,100 +43,73 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "whole_rows_and_columns_are_formatted"
+  "a_range_on_another_sheet"
  ],
  "breaks": [
   {
-   "name": "crossing-cells-skipped",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                cells.extend(crossing_cells(sh, *r, differs)?);\n",
-   "new": "                let _ = crossing_cells(sh, *r, differs)?;\n",
+   "name": "original",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !same {\n",
+   "new": "        if !same && false {\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "row-starts-plain",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
-   "new": "let base = StyleId::default();",
+   "name": "number-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::Number(n)) => n.as_u64() == named.map(|i| i as u64),\n",
+   "new": "",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "all-through-columns-only",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                if full_rows && full_cols {\n                    lines.extend(",
-   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
+   "name": "name-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,\n",
+   "new": "",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "formatted-rows-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect()",
-   "new": "Vec::new()",
+   "name": "cell-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "[\"range\", \"cell\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
+   "new": "[\"range\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "formatted-columns-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "(0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect()",
-   "new": "Vec::new()",
+   "name": "compared-as-text",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,",
+   "new": "            Some(Json::String(n)) => *n == name,",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "no-limit",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "rows.len().saturating_mul(cols.len()) > 4_000_000",
-   "new": "rows.len().saturating_mul(cols.len()) > 5_000_000",
+   "name": "unknown-prefix-accepted",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !same {\n",
+   "new": "        if !same && named.is_some() {\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "rows-compare-the-old-formats",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (if by_rows { st != base } else { after(st) != st }) || guarded && flags(after(st)) != flags(st);",
+   "name": "null-is-a-sheet",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            _ => true,\n        };\n        if !same",
+   "new": "            _ => p.get(\"sheet\").is_none(),\n        };\n        if !same",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "unchanged-rows-count",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (!by_rows || after(st) != after(base)) || guarded && flags(after(st)) != flags(st);",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "permissions-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || false && guarded && flags(after(st)) != flags(st);",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "every-column-differs",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| !by_rows || after(st) != after(base) || guarded && flags(after(st)) != flags(st);",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   }
  ],
- "sha": "05e7ba154bb7169e6653e5d9f3bed9e4995ab3a8",
- "name": "line-cross"
+ "sha": "c137321896d4648c85151c34559cfe681cbac3b0",
+ "name": "sheet-agree"
 }
