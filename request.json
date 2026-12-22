@@ -5,20 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-xlsx"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-model",
    "-p",
    "gridcraft-xlsx",
    "--all-targets",
@@ -42,65 +34,55 @@
   "-p",
   "gridcraft-xlsx",
   "--lib",
-  "_macro_"
+  "a_custom_shape"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/read.rs",
-   "old": "kept.vba_signatures(&mut cx, &project.target, &mut wb);",
-   "new": "let _ = &project.target;",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "let no_path = sp.child(\"custGeom\").is_some_and(",
+   "new": "let no_path = sp.child(\"custGeom\").is_some_and(|_| false) && sp.child(\"custGeom\").is_some_and(",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save",
-    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+    "a_custom_shape_without_a_path_paints_no_box"
    ]
   },
   {
-   "name": "kept-with-the-workbook-parts",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "p.vba_rels = signed.rels;\n            p.vba_parts = signed.parts;",
-   "new": "p.rels.extend(signed.rels);\n            p.parts.extend(signed.parts);",
+   "name": "every-custom-geometry",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
+   "new": "l.kids(\"path\").any(|p| p.children.is_empty()) || l.children.len() == 1",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
+    "a_custom_shape_with_a_path_keeps_its_fill_and_outline"
    ]
   },
   {
-   "name": "only-the-first-kind",
-   "file": "crates/xlsx/src/passthrough.rs",
-   "old": "&[\"vbaProjectSignature\", \"vbaProjectSignatureAgile\", \"vbaProjectSignatureV3\"]",
-   "new": "&[\"vbaProjectSignature\"]",
+   "name": "only-an-empty-list",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "l.kids(\"path\").all(|p| p.children.is_empty())",
+   "new": "l.children.is_empty()",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
+    "a_custom_shape_without_a_path_paints_no_box"
    ]
   },
   {
-   "name": "loss-not-reported",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "cx.warn(format!(\"a digital signature of the macros (VBA project) was dropped: {why}\"));",
-   "new": "let _ = why;",
+   "name": "outline-stays",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "(Color::Auto, outline::Outline { color: Color::Auto, no_line: true, width_pt: None })",
+   "new": "(Color::Auto, outline::read(ln, None, None))",
    "expect": [
-    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+    "a_custom_shape_without_a_path_paints_no_box"
    ]
   },
   {
-   "name": "parts-renamed",
-   "file": "crates/xlsx/src/passthrough.rs",
-   "old": "    \"xl/vbaprojectsignature\",\n",
-   "new": "",
+   "name": "saved-without-no-fill",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "format.no_fill = no_path || sp.child(",
+   "new": "format.no_fill = sp.child(",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
-   ]
-  },
-  {
-   "name": "empty-relationships-part",
-   "file": "crates/xlsx/src/passthrough/write.rs",
-   "old": ".filter(|p| !p.vba_rels.is_empty())",
-   "new": ".filter(|p| !p.vba_rels.is_empty() || p.vba_parts.is_empty())",
-   "expect": [
-    "an_unsigned_macro_project_gets_no_relationships"
+    "a_custom_shape_without_a_path_paints_no_box"
    ]
   }
  ],
- "sha": "ac29841344b54527dc4eb1dbcc9fb29f5c499257",
- "name": "vba-signature"
+ "sha": "2c7c9670addaf5591f25c0ab9bb4de8ab4b59d84",
+ "name": "empty-path"
 }
