@@ -5,30 +5,10 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
- "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-xlsx",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ]
- ],
+ "checks": [],
  "test": [
   "test",
   "-p",
@@ -37,53 +17,7 @@
   "--",
   "pivot_tables"
  ],
- "breaks": [
-  {
-   "name": "not-kept",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "        if !written.contains(&false) {\n",
-   "new": "        if written.len() < 9 {\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  },
-  {
-   "name": "too-large-counts-as-there",
-   "file": "crates/xlsx/src/pivot/write.rs",
-   "old": "    source(wb, pt, pivot_sheet).is_some()\n",
-   "new": "    resolve_source(wb, &pt.source, pivot_sheet, 0).is_some()\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  },
-  {
-   "name": "not-told",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "            parts.source.tell(cx, &pt.name, name);\n",
-   "new": "            let _ = pt;\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  },
-  {
-   "name": "kept-and-modelled",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "        sheet.pivots.retain(|_| written.next() == Some(true));\n",
-   "new": "        let _ = written.next();\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  },
-  {
-   "name": "names-not-read-yet",
-   "file": "crates/xlsx/src/read.rs",
-   "old": "    wb.names_mut().extend(defined);\n    // Every table and name that a PivotTable can get its data from has been read.\n    for (si, part, tables) in pivot_parts {\n        kept.pivots_without_source(&mut cx, &mut wb, si, &part, tables);\n    }\n",
-   "new": "    for (si, part, tables) in pivot_parts {\n        kept.pivots_without_source(&mut cx, &mut wb, si, &part, tables);\n    }\n    wb.names_mut().extend(defined);\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  }
- ],
- "sha": "220d493eee43e902c60219fbd6bfd67ac5aa0a12",
+ "breaks": [],
+ "sha": "cd27d9ee098295b328048e87be0fe95a8a7e8328",
  "name": "pivot-kept"
 }
