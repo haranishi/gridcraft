@@ -75,8 +75,8 @@
   {
    "name": "paste-html",
    "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "        || crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
-   "new": "        || wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
+   "old": "|| crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
+   "new": "|| wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
    "expect": [
     "a_text_format_with_a_colour_keeps_entries_as_typed"
    ]
@@ -116,6 +116,6 @@
    ]
   }
  ],
- "sha": "6437c119a6df8d5d9b075557cb2fd706f3bd06a8",
+ "sha": "29c7c46923c440b81c60bac84a8fd6b5923b9ad8",
  "name": "entry-text"
 }
