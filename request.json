@@ -43,121 +43,78 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "cmd::edit::tests::"
+  "cmd::edit::tests"
  ],
  "breaks": [
   {
    "name": "original",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        if lines_too && cx.wb",
-   "new": "        if false && lines_too && cx.wb",
+   "old": "        && splits_array(sh, src)\n",
+   "new": "        && false\n",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "all_cells_pasted_into_another_workbook_look_the_same"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused",
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "a-cut-leaves-the-format",
+   "name": "formula-cell-only",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if whole && !source.is_protected() {",
-   "new": "if false && !source.is_protected() {",
+   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "src.contains(c)",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "protected-sheet-changes",
+   "name": "blocked-array-too",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if lines_too && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected()) {",
-   "new": "if lines_too {",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "skip-blanks-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "!skip_blanks && op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
-   "new": "op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "values-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "&& matches!(what, What::All | What::AllExceptBorders | What::Formats);",
-   "new": ";",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "formats-bring-the-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info = if what == What::Formats {",
-   "new": "info = if false {",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "borders-come-along",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what == What::AllExceptBorders && (info.style",
-   "new": "if false && (info.style",
-   "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "format-number-as-it-is",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
+   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
    "new": "",
    "expect": [
-    "all_cells_pasted_into_another_workbook_look_the_same"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "own-standard-width",
+   "name": "whole-array-too",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let standard = Some(from.default_col_width).filter(|w| !rows && Some(*w) != own_standard);",
-   "new": "let standard: Option<f32> = own_standard.filter(|_| false);",
+   "old": " && !src.contains_range(&a)",
+   "new": "",
    "expect": [
-    "all_cells_pasted_into_another_workbook_look_the_same"
+    "a_cut_that_holds_a_whole_legacy_array_moves_it",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "hidden-column-shows",
+   "name": "clipboard-snapshot",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
-   "new": "let hidden = false;",
+   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
+   "new": "src_wb.sheet(clip.sheet)\n        && splits",
    "expect": [
-    "all_cells_pasted_into_another_workbook_look_the_same",
-    "rows_a_filter_hides_show_where_they_are_moved"
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
    ]
   },
   {
-   "name": "filtered-row-stays-hidden",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
-   "new": "let hidden = info.hidden;",
+   "name": "redo-dropped",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            d.redo = before.2;\n",
+   "new": "",
    "expect": [
-    "rows_a_filter_hides_show_where_they_are_moved"
+    "a_cut_of_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "columns-only",
+   "name": "only-the-used-part-of-a-column",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
-   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
+   "old": "&& splits_array(sh, src)",
+   "new": "&& splits_array(sh, clip.range)",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "all_cells_pasted_into_another_workbook_look_the_same"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   }
  ],
- "sha": "77c40efd47744e1b7f29f0abab192e2fd06ef824",
- "name": "whole-lines"
+ "sha": "14a20bea688ca3ef5be01c14ae7ae2eedeb189bb",
+ "name": "array-cut"
 }
