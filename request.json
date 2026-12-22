@@ -38,7 +38,7 @@
  ],
  "breaks": [
   {
-   "name": "actual-days-always",
+   "name": "original",
    "file": "crates/functions/src/financial/securities.rs",
    "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
    "new": "coup_daysnc(sys, &c, settle, freq, basis)?",
@@ -75,6 +75,6 @@
    ]
   }
  ],
- "sha": "a6729924914f4bcb2cff72edbd77bcf9dfc9b517",
+ "sha": "876825e1af646ecd519071f53d7cf5934510b03c",
  "name": "coupon-days"
 }
