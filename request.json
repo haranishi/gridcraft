@@ -43,64 +43,121 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "values_pasted_into"
+  "cmd::edit::tests::"
  ],
  "breaks": [
   {
-   "name": "paste-original",
+   "name": "original",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |_: &gridcraft_model::Sheet| Cell::default();",
+   "old": "        if lines_too && cx.wb",
+   "new": "        if false && lines_too && cx.wb",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
    ]
   },
   {
-   "name": "paste-column-only",
+   "name": "a-cut-leaves-the-format",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.cols.get(&dest.col).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "old": "if whole && !source.is_protected() {",
+   "new": "if false && !source.is_protected() {",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "paste-row-only",
+   "name": "protected-sheet-changes",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.rows.get(&dest.row).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "old": "if lines_too && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected()) {",
+   "new": "if lines_too {",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "paste-takes-the-source-place",
+   "name": "skip-blanks-ignored",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(sc), ..Cell::default() };",
+   "old": "!skip_blanks && op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
+   "new": "op == \"none\" && matches!(what, What::All | What::AllExceptBorders",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "fill-original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = if mode == FillMode::ValuesOnly { sh.cell(*t).map(|c| c.style).unwrap_or_default() } else { cell.style };",
+   "name": "values-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "&& matches!(what, What::All | What::AllExceptBorders | What::Formats);",
+   "new": ";",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "fill-brings-the-format",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = cell.style;",
+   "name": "formats-bring-the-size",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info = if what == What::Formats {",
+   "new": "info = if false {",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "borders-come-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::AllExceptBorders && (info.style",
+   "new": "if false && (info.style",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "format-number-as-it-is",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
+   "new": "",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "own-standard-width",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let standard = Some(from.default_col_width).filter(|w| !rows && Some(*w) != own_standard);",
+   "new": "let standard: Option<f32> = own_standard.filter(|_| false);",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "hidden-column-shows",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = false;",
+   "expect": [
+    "all_cells_pasted_into_another_workbook_look_the_same",
+    "rows_a_filter_hides_show_where_they_are_moved"
+   ]
+  },
+  {
+   "name": "filtered-row-stays-hidden",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let hidden = info.hidden && !(rows && filtered.contains(&source_line));",
+   "new": "let hidden = info.hidden;",
+   "expect": [
+    "rows_a_filter_hides_show_where_they_are_moved"
+   ]
+  },
+  {
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
+   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "all_cells_pasted_into_another_workbook_look_the_same"
    ]
   }
  ],
- "sha": "0752cb615e9b17e1311ec23049655a0647a552e7",
- "name": "values-format"
+ "sha": "77c40efd47744e1b7f29f0abab192e2fd06ef824",
+ "name": "whole-lines"
 }
