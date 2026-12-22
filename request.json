@@ -1,17 +1,11 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
    "gridcraft-engine"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
@@ -19,8 +13,6 @@
    "clippy",
    "-p",
    "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -51,62 +43,59 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_text_format_with_a_colour_keeps_entries_as_typed"
+  "--",
+  "calculation_options",
+  "choosing_automatic"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/display.rs",
-   "old": "        _ => parsed(code).is_text(),",
-   "new": "        _ => false,",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        s.keep_as_recalculation(&before);",
+   "new": "        let _ = Session::keep_as_recalculation;",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state",
+    "choosing_automatic_again_recalculates_without_an_edit"
    ]
   },
   {
-   "name": "any-text-section",
-   "file": "crates/engine/src/display.rs",
-   "old": "        _ => parsed(code).is_text(),",
-   "new": "        _ => code.ends_with('@'),",
+   "name": "saved-forgotten",
+   "file": "crates/engine/src/lib.rs",
+   "old": "        if Arc::ptr_eq(&d.saved, before) {\n            d.saved = d.wb.clone();\n        }\n        d.revision += 1;\n        Self::rebind",
+   "new": "        d.revision += 1;\n        Self::rebind",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state",
+    "choosing_automatic_again_recalculates_without_an_edit"
    ]
   },
   {
-   "name": "paste-html",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "        || crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
-   "new": "        || wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
+   "name": "always-saved",
+   "file": "crates/engine/src/lib.rs",
+   "old": "        if Arc::ptr_eq(&d.saved, before) {\n            d.saved = d.wb.clone();\n        }\n        d.revision += 1;\n        Self::rebind",
+   "new": "        d.saved = d.wb.clone();\n        d.revision += 1;\n        Self::rebind",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "choosing_automatic_again_recalculates_without_an_edit"
    ]
   },
   {
-   "name": "edit-text",
-   "file": "crates/engine/src/display.rs",
-   "old": "        && !is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
-   "new": "        && wb.styles.get(cell.style).num_fmt.as_str() != \"@\"",
+   "name": "restore-old-workbook",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        s.keep_as_recalculation(&before);",
+   "new": "        s.doc_mut()?.wb = before; let _ = Session::keep_as_recalculation;",
    "expect": [
-    "a_text_format_with_a_colour_keeps_entries_as_typed"
+    "choosing_automatic_again_recalculates_without_an_edit"
    ]
   },
   {
-   "name": "ui-locale",
-   "file": "crates/ui-egui/src/formula_locale.rs",
-   "old": "is_text_format(wb.styles.get(sh.style_id(cell)).num_fmt.as_str())",
-   "new": "(wb.styles.get(sh.style_id(cell)).num_fmt.as_str() == \"@\" || is_text_format(\"\"))",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-ui-egui",
-    "--lib",
-    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
-   ],
+   "name": "mode-only",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if s.doc()?.wb.calc == before.calc {",
+   "new": "    if s.doc()?.wb.calc.mode == before.calc.mode {",
    "expect": [
-    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
+    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state"
    ]
   }
  ],
- "sha": "33fdff028989d41350a47dbfdc0440595f8d514c",
- "name": "entry-text"
+ "sha": "619ed677b24b3f4c6caa867e2f7c533a95447d25",
+ "name": "calc-options"
 }
