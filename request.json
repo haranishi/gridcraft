@@ -43,82 +43,73 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "values_pasted_into"
+  "a_table_of_whole"
  ],
  "breaks": [
   {
-   "name": "paste-original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |_: &gridcraft_model::Sheet| Cell::default();",
+   "name": "original",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if false\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "paste-column-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.cols.get(&dest.col).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_cols()\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "paste-row-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.rows.get(&dest.row).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_rows()\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "paste-takes-the-source-place",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(sc), ..Cell::default() };",
+   "name": "every-selection",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.count() > 0\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "fill-original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = if mode == FillMode::ValuesOnly { sh.cell(*t).map(|c| c.style).unwrap_or_default() } else { cell.style };",
+   "name": "far-edges-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "r.end = held.reduce(|a, b| a.union(&b)).unwrap_or(r).end;",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "fill-brings-the-format",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = cell.style;",
-   "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
-   ]
-  },
-  {
-   "name": "paste-needless-record",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && (new.has_content() || new.style != old.style || sh.cell(dest).is_some())",
+   "name": "formatted-cells-count",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".filter(|(_, cell)| cell.has_content())",
    "new": "",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "fill-needless-record",
-   "file": "crates/engine/src/fill.rs",
-   "old": "if untouched || cell.is_blank()",
-   "new": "if (untouched && false) || cell.is_blank()",
+   "name": "ends-with-the-sheet",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "drop(held);\n        r = sh.used_range().and_then(|u| r.intersection(&u)).unwrap_or(r);",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   }
  ],
- "sha": "800b4f9adef1c7e5f8b598ec085f06f9b2de0132",
- "name": "values-format"
+ "sha": "274f4631818cd96b264db04f647ea0bddabd9cab",
+ "name": "subtotal-lines"
 }
