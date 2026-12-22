@@ -1,18 +1,26 @@
 {
- "group": "engine",
+ "group": "xlsx",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-xlsx"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-model",
+   "-p",
+   "gridcraft-xlsx",
    "--all-targets",
    "--",
    "-D",
@@ -27,81 +35,72 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-xlsx",
   "--lib",
-  "--",
-  "advanced_filter"
+  "_macro_"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "        if dsh.merges.iter().any(|m| m.intersects(&out_range) && !out_range.contains_range(m)) {",
-   "new": "        if false && dsh.merges.iter().any(|m| m.intersects(&out_range) && !out_range.contains_range(m)) {",
+   "file": "crates/xlsx/src/read.rs",
+   "old": "kept.vba_signatures(&mut cx, &project.target, &mut wb);",
+   "new": "let _ = &project.target;",
    "expect": [
-    "advanced_filter_copy_refuses_a_merge_across_the_output_edge"
+    "a_macro_project_keeps_its_signatures_on_save",
+    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
    ]
   },
   {
-   "name": "merge-kept",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "            shm.merges.retain(|m| !m.intersects(&out_range));",
+   "name": "kept-with-the-workbook-parts",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "p.vba_rels = signed.rels;\n            p.vba_parts = signed.parts;",
+   "new": "p.rels.extend(signed.rels);\n            p.parts.extend(signed.parts);",
+   "expect": [
+    "a_macro_project_keeps_its_signatures_on_save"
+   ]
+  },
+  {
+   "name": "only-the-first-kind",
+   "file": "crates/xlsx/src/passthrough.rs",
+   "old": "&[\"vbaProjectSignature\", \"vbaProjectSignatureAgile\", \"vbaProjectSignatureV3\"]",
+   "new": "&[\"vbaProjectSignature\"]",
+   "expect": [
+    "a_macro_project_keeps_its_signatures_on_save"
+   ]
+  },
+  {
+   "name": "loss-not-reported",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "cx.warn(format!(\"a digital signature of the macros (VBA project) was dropped: {why}\"));",
+   "new": "let _ = why;",
+   "expect": [
+    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+   ]
+  },
+  {
+   "name": "parts-renamed",
+   "file": "crates/xlsx/src/passthrough.rs",
+   "old": "    \"xl/vbaprojectsignature\",\n",
    "new": "",
    "expect": [
-    "advanced_filter_copy_unmerges_merges_inside_the_output"
+    "a_macro_project_keeps_its_signatures_on_save"
    ]
   },
   {
-   "name": "contained-refused",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": " && !out_range.contains_range(m)",
-   "new": "",
+   "name": "empty-relationships-part",
+   "file": "crates/xlsx/src/passthrough/write.rs",
+   "old": ".filter(|p| !p.vba_rels.is_empty())",
+   "new": ".filter(|p| !p.vba_rels.is_empty() || p.vba_parts.is_empty())",
    "expect": [
-    "advanced_filter_copy_unmerges_merges_inside_the_output"
-   ]
-  },
-  {
-   "name": "only-the-corner-counts",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "m.intersects(&out_range) && !out_range.contains_range(m)",
-   "new": "out_range.contains(m.start) && !out_range.contains(m.end)",
-   "expect": [
-    "advanced_filter_copy_refuses_a_merge_across_the_output_edge"
-   ]
-  },
-  {
-   "name": "list-sheet-checked",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "let dsh = wb.sheet(dsi)",
-   "new": "let dsh = wb.sheet(si)",
-   "expect": [
-    "advanced_filter_copy_keeps_merges_outside_the_output"
-   ]
-  },
-  {
-   "name": "all-merges-dropped",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "            shm.merges.retain(|m| !m.intersects(&out_range));",
-   "new": "            shm.merges.clear();",
-   "expect": [
-    "advanced_filter_copy_keeps_merges_outside_the_output"
+    "an_unsigned_macro_project_gets_no_relationships"
    ]
   }
  ],
- "sha": "5a59f290ba85db78b9cc134e4f3bdb88ae55472a",
- "name": "filter-merge"
+ "sha": "ac29841344b54527dc4eb1dbcc9fb29f5c499257",
+ "name": "vba-signature"
 }
