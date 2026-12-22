@@ -14,8 +14,9 @@ def cargo(args):
     r = subprocess.run(['cargo', *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
     out = r.stdout
     failed = sorted(set(re.findall(r'^test (\S+) \.\.\. FAILED', out, re.M)))
-    passed = len(re.findall(r'^test .* \.\.\. ok$', out, re.M))
-    ignored = len(re.findall(r'^test .* \.\.\. ignored', out, re.M))
+    # The totals of each test binary: a line of a single test can be broken up by other output.
+    totals = re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', out)
+    passed, ignored = sum(int(t[0]) for t in totals), sum(int(t[2]) for t in totals)
     return r.returncode, out, failed, passed, ignored, round(time.time() - t)
 
 

@@ -5,184 +5,25 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-formula"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-calc"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
-   "clippy",
-   "-p",
-   "gridcraft-formula",
-   "-p",
-   "gridcraft-calc",
-   "-p",
-   "gridcraft-engine",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
    "fmt",
    "--all",
    "--",
    "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
-  "--no-fail-fast",
-  "-p",
-  "gridcraft-formula",
-  "-p",
-  "gridcraft-calc",
   "-p",
   "gridcraft-engine",
-  "--",
-  "unquoted",
-  "stacking_"
+  "--lib",
+  "sheet_that_names_no_sheet"
  ],
- "breaks": [
-  {
-   "name": "original",
-   "edits": [
-    {
-     "file": "crates/formula/src/lexer.rs",
-     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
-    },
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
-   ]
-  },
-  {
-   "name": "name-read-but-span-joined-to-a-row",
-   "edits": [
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
-   "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
-   ]
-  },
-  {
-   "name": "a-space-in-a-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-   "new": "!c.is_ascii() && !c.is_control()",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "rest-of-an-external-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "if new_name {",
-   "new": "if new_name || starts_sheet_name(other) {",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "last-name-of-a-span",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
-   "new": "is_word_char(c)",
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
-   ]
-  },
-  {
-   "name": "an-error-ends-the-stack",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "if area.range.is_single() { Value::from(Array::scalar(value)) } else { value }",
-   "new": "value",
-   "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet"
-   ]
-  },
-  {
-   "name": "no-more-areas-than-arguments",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "blocks.chunks(255)",
-   "new": "blocks.chunks(1000)",
-   "expect": [
-    "stacking_more_sheets_than_a_function_takes_arguments"
-   ]
-  }
- ],
- "sha": "a0c80111d64c1232d6720ca71a78782510add5b0",
- "name": "sheet-name"
+ "breaks": [],
+ "sha": "c00311360278ee8cf481928d6178e52c50a8b3b6",
+ "name": "sheet-param"
 }
