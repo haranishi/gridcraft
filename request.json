@@ -1,18 +1,18 @@
 {
- "group": "xtask",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "xtask"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "xtask",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -35,85 +35,117 @@
   ],
   [
    "xtask",
-   "keytips",
-   "--check"
-  ],
-  [
-   "xtask",
-   "stats",
-   "--exact"
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "xtask"
+  "gridcraft-engine",
+  "--lib",
+  "whole_rows_and_columns_are_formatted"
  ],
  "breaks": [
   {
-   "name": "unknown-argument-ignored",
-   "file": "xtask/src/main.rs",
-   "old": "        Some(other) => Err(format!(\"{command}: unknown argument `{other}` (usage: cargo xtask {command} [{known}])\")),\n",
-   "new": "        Some(_) => Ok(args.contains(&known) && !command.is_empty()),\n",
+   "name": "crossing-cells-skipped",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                cells.extend(crossing_cells(sh, *r, differs)?);\n",
+   "new": "                let _ = crossing_cells(sh, *r, differs)?;\n",
    "expect": [
-    "tests::a_command_with_one_flag_takes_nothing_else"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "flag-not-seen",
-   "file": "xtask/src/main.rs",
-   "old": "None => Ok(!args.is_empty()),",
-   "new": "None => Ok(false),",
+   "name": "row-starts-plain",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
+   "new": "let base = StyleId::default();",
    "expect": [
-    "tests::a_command_with_one_flag_takes_nothing_else"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "failed-crates-count-as-none",
-   "file": "xtask/src/stats.rs",
-   "old": "    if failed.is_empty() {\n        return Ok(",
-   "new": "    if failed.len() <= rows.len() {\n        return Ok(",
+   "name": "all-through-columns-only",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                if full_rows && full_cols {\n                    lines.extend(",
+   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
    "expect": [
-    "stats::tests::the_exact_total_needs_the_number_of_every_crate"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "only-all-failed-is-an-error",
-   "file": "xtask/src/stats.rs",
-   "old": "    if failed.is_empty() {\n        return Ok(",
-   "new": "    if failed.len() < rows.len() {\n        return Ok(",
+   "name": "formatted-rows-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect()",
+   "new": "Vec::new()",
    "expect": [
-    "stats::tests::the_exact_total_needs_the_number_of_every_crate"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "cut-off-file-is-packed",
-   "file": "xtask/src/ico.rs",
-   "old": "if !is_complete(png) {",
-   "new": "if png.is_empty() && !is_complete(png) {",
+   "name": "formatted-columns-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "(0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect()",
+   "new": "Vec::new()",
    "expect": [
-    "ico::tests::rejects_bad_input"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "bytes-after-the-end",
-   "file": "xtask/src/ico.rs",
-   "old": "            return next.is_empty();",
-   "new": "            return true;",
+   "name": "rows-compare-the-old-formats",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| (if by_rows { st != base } else { after(st) != st }) || guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "ico::tests::rejects_bad_input"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
    ]
   },
   {
-   "name": "last-chunk-may-be-missing",
-   "file": "xtask/src/ico.rs",
-   "old": "        rest = next;\n    }\n    false\n",
-   "new": "        rest = next;\n    }\n    rest.is_empty()\n",
+   "name": "unchanged-rows-count",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| (!by_rows || after(st) != after(base)) || guarded && flags(after(st)) != flags(st);",
    "expect": [
-    "ico::tests::rejects_bad_input"
+    "whole_rows_and_columns_are_formatted_where_they_cross"
+   ]
+  },
+  {
+   "name": "permissions-forgotten",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || false && guarded && flags(after(st)) != flags(st);",
+   "expect": [
+    "whole_rows_and_columns_are_formatted_where_they_cross"
+   ]
+  },
+  {
+   "name": "every-column-differs",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
+   "new": "let differs = |st: StyleId| !by_rows || after(st) != after(base) || guarded && flags(after(st)) != flags(st);",
+   "expect": [
+    "whole_rows_and_columns_are_formatted_where_they_cross"
+   ]
+  },
+  {
+   "name": "no-limit",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "    if cells.len() > 4_000_000 {\n        return Err(bad(\"format\"",
+   "new": "    if cells.len() > 4_000_001 {\n        return Err(bad(\"format\"",
+   "expect": [
+    "whole_rows_and_columns_are_formatted_where_they_cross"
+   ]
+  },
+  {
+   "name": "tried-formats-count",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
+   "new": "                cache.extend(trial.iter().map(|(old, new)| (*old, *new)));\n                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
+   "expect": [
+    "format_cells_warns_that_font_effects_are_not_drawn"
    ]
   }
  ],
- "sha": "549a99757823a39330059c7728bdcdd5c568a0d3",
- "name": "xtask-errors"
+ "sha": "7271c49a8c17b3b0b8dbf4bc607bbe3adedc27b2",
+ "name": "line-cross"
 }
