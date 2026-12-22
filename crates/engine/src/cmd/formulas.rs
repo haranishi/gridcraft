@@ -105,7 +105,7 @@ pub fn specs() -> Vec<CommandSpec> {
             None,
             "{mode?: automatic|automaticExceptTables|manual, iterative?: bool (Enable iterative calculation), maxIterations?: 1–32767 (100), maxChange?: number (0.001), precisionAsDisplayed?: bool (Set precision as displayed: numbers are stored as their format shows them; turning it on rounds every number constant permanently)} → the settings. File › Options › Formulas › Calculation options; stored in the workbook.",
             has_doc,
-            calc_options
+            calculation_options
         ),
     ]
 }
@@ -1193,6 +1193,17 @@ fn calc_options(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
+/// Applies the settings. A call that changes none of them is not an edit, also when it
+/// recalculated (`mode` automatic): there is nothing to undo and nothing to save.
+fn calculation_options(s: &mut Session, p: &Json) -> Result<Json> {
+    let before = s.doc()?.wb.clone();
+    let settings = calc_options(s, p)?;
+    if s.doc()?.wb.calc == before.calc {
+        s.keep_as_recalculation(&before);
+    }
+    Ok(settings)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1261,6 +1272,83 @@ mod tests {
             let result = s.execute("cell.get", json!({"cell": "D1"})).unwrap();
             assert_eq!(result["formula"], "=SUM(Table1[Price])", "{params}");
             assert_eq!(result["value"], json!(9.0), "{params}");
+        }
+    }
+
+    /// The undo list, and which windows show a workbook with unsaved changes.
+    fn history_and_windows(s: &mut Session) -> (Json, Json) {
+        (s.execute("history.list", json!({})).unwrap(), s.execute("window.list", json!({})).unwrap())
+    }
+
+    fn mark_saved(s: &mut Session) {
+        let d = s.doc_mut().unwrap();
+        d.saved = d.wb.clone();
+    }
+
+    #[test]
+    fn calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state() {
+        for (mode, emitted) in [("automatic", "Automatic"), ("automaticExceptTables", "AutomaticExceptTables"), ("manual", "Manual")] {
+            let mut s = Session::new();
+            s.new_workbook();
+            s.execute("formulas.calculationOptions", json!({"mode": mode})).unwrap();
+            // One step to undo and one to redo: neither list may change.
+            for input in ["1", "2"] {
+                s.execute("cell.set", json!({"cell": "A1", "input": input})).unwrap();
+            }
+            s.execute("edit.undo", json!({})).unwrap();
+            mark_saved(&mut s);
+            let before = history_and_windows(&mut s);
+            let settings = s.doc().unwrap().wb.calc.clone();
+            for params in [
+                json!({}),
+                json!({"mode": mode}),
+                json!({"iterative": settings.iterative, "maxIterations": settings.max_iterations, "maxChange": settings.max_change}),
+                json!({"precisionAsDisplayed": settings.precision_as_displayed}),
+            ] {
+                let result = s.execute("formulas.calculationOptions", params.clone()).unwrap();
+                assert_eq!((&result["mode"], &result["iterative"]), (&json!(emitted), &json!(settings.iterative)), "{mode}: {params}");
+                assert_eq!(history_and_windows(&mut s), before, "{mode}: {params}");
+            }
+            // Inside a group that changes nothing else, the group makes no step either.
+            s.grouped("Settings", |s| s.execute("formulas.calculationOptions", json!({"mode": mode}))).unwrap();
+            assert_eq!(history_and_windows(&mut s), before, "{mode}: in a group");
+
+            // A setting that does change is one step, and undoing it is back at the saved workbook.
+            let steps = s.doc().unwrap().undo.len();
+            s.execute("formulas.calculationOptions", json!({"iterative": true})).unwrap();
+            assert_eq!(s.doc().unwrap().undo.len(), steps + 1, "{mode}");
+            assert!(s.doc().unwrap().is_dirty(), "{mode}");
+            s.execute("edit.undo", json!({})).unwrap();
+            assert_eq!(s.doc().unwrap().wb.calc, settings, "{mode}");
+            assert!(!s.doc().unwrap().is_dirty(), "{mode}");
+        }
+    }
+
+    #[test]
+    fn choosing_automatic_again_recalculates_without_an_edit() {
+        for saved in [true, false] {
+            let mut s = Session::new();
+            s.new_workbook();
+            s.execute("cell.set", json!({"cell": "A1", "input": "7"})).unwrap();
+            s.execute("cell.set", json!({"cell": "B1", "input": "=A1"})).unwrap();
+            // A file can hold a result that no longer matches its inputs.
+            let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
+            wb.sheet_mut(0).unwrap().set_value(CellRef::new(0, 0), Value::Number(9.0));
+            if saved {
+                mark_saved(&mut s);
+            }
+            let before = history_and_windows(&mut s);
+            let shown = |s: &mut Session| s.execute("cell.get", json!({"cell": "B1"})).unwrap()["value"].clone();
+            assert_eq!(shown(&mut s), json!(7.0));
+
+            s.execute("formulas.calculationOptions", json!({"mode": "automatic"})).unwrap();
+
+            assert_eq!(shown(&mut s), json!(9.0));
+            assert_eq!(history_and_windows(&mut s), before, "saved: {saved}");
+            assert_eq!(s.doc().unwrap().is_dirty(), !saved);
+            // Undo takes back the entry before it.
+            s.execute("edit.undo", json!({})).unwrap();
+            assert_eq!(shown(&mut s), Json::Null);
         }
     }
 
