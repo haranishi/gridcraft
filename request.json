@@ -43,59 +43,46 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "calculation_options",
-  "choosing_automatic"
+  "goal_seek"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        s.keep_as_recalculation(&before);",
-   "new": "        let _ = Session::keep_as_recalculation;",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "\"converged\": converged}))",
+   "new": "\"converged\": r.converged}))",
    "expect": [
-    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state",
-    "choosing_automatic_again_recalculates_without_an_edit"
+    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
    ]
   },
   {
-   "name": "saved-forgotten",
-   "file": "crates/engine/src/lib.rs",
-   "old": "        if Arc::ptr_eq(&d.saved, before) {\n            d.saved = d.wb.clone();\n        }\n        d.revision += 1;\n        Self::rebind",
-   "new": "        d.revision += 1;\n        Self::rebind",
+   "name": "default-tolerance",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "f(x).abs() <= seek_tolerance(tol)",
+   "new": "f(x).abs() <= seek_tolerance(0.0)",
    "expect": [
-    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state",
-    "choosing_automatic_again_recalculates_without_an_edit"
+    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
    ]
   },
   {
-   "name": "always-saved",
-   "file": "crates/engine/src/lib.rs",
-   "old": "        if Arc::ptr_eq(&d.saved, before) {\n            d.saved = d.wb.clone();\n        }\n        d.revision += 1;\n        Self::rebind",
-   "new": "        d.saved = d.wb.clone();\n        d.revision += 1;\n        Self::rebind",
+   "name": "signed-residual",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "f(x).abs() <= seek_tolerance(tol)",
+   "new": "-f(x) <= seek_tolerance(tol)",
    "expect": [
-    "choosing_automatic_again_recalculates_without_an_edit"
+    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
    ]
   },
   {
-   "name": "restore-old-workbook",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        s.keep_as_recalculation(&before);",
-   "new": "        s.doc_mut()?.wb = before; let _ = Session::keep_as_recalculation;",
+   "name": "any-rounding-misses",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "f(x).abs() <= seek_tolerance(tol)",
+   "new": "f(x).is_nan()",
    "expect": [
-    "choosing_automatic_again_recalculates_without_an_edit"
-   ]
-  },
-  {
-   "name": "mode-only",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if s.doc()?.wb.calc == before.calc {",
-   "new": "    if s.doc()?.wb.calc.mode == before.calc.mode {",
-   "expect": [
-    "calculation_options_that_change_nothing_leave_the_undo_list_and_the_saved_state"
+    "goal_seek_converges_only_if_the_value_stored_with_precision_as_displayed_reaches_the_goal"
    ]
   }
  ],
- "sha": "619ed677b24b3f4c6caa867e2f7c533a95447d25",
- "name": "calc-options"
+ "sha": "33ec113231cf731adeb5979adf9fb2e455388f5a",
+ "name": "goal-seek"
 }
