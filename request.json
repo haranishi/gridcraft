@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,51 +41,79 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "consolidate"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "ref_edit"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "    const FUNCS: [&str; 14] =\n        [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\", \"stdDev\", \"stdDevp\", \"stdDevP\", \"var\", \"varp\", \"varP\"];\n",
-   "new": "    const FUNCS: [&str; 8] = [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\"];\n",
+   "file": "crates/ui-egui/src/dialogs/data.rs",
+   "old": "fields.push(Ref { key: \"formula1\", label: \"Source:\" });",
+   "new": "fields.push(Text { key: \"formula1\", label: \"Source:\" });",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells",
+    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks",
+    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
    ]
   },
   {
-   "name": "sample-as-population",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "self.nums.saturating_sub(1)",
-   "new": "self.nums",
+   "name": "no-equals-sign",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "s = if takes_formula(&d.name, key) { format!(\"={sel}\") } else { sel.clone() };",
+   "new": "s = sel.clone();",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
    ]
   },
   {
-   "name": "mean-of-the-values-themselves",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "let x = n - self.first;",
-   "new": "let x = *n;",
+   "name": "selection-of-first-pick",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "dialog == \"dataValidation\"\n}",
+   "new": "dialog.is_empty()\n}",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions"
+    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks"
    ]
   },
   {
-   "name": "no-root-for-population-stddev",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "func.starts_with(\"var\")",
-   "new": "func != \"stdDev\"",
+   "name": "no-first-focus",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "            super::show::take_first_focus(d, &r);",
+   "new": "            let _ = super::show::take_first_focus;",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
+   ]
+  },
+  {
+   "name": "f4-without-equals",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "s = format!(\"={}\", cycle_anchors(reference));",
+   "new": "s = cycle_anchors(reference);",
+   "expect": [
+    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+   ]
+  },
+  {
+   "name": "messages-take-the-focus",
+   "file": "crates/ui-egui/src/dialogs/show.rs",
+   "old": "if d.name != \"dataValidation\" || key == \"formula1\" {",
+   "new": "if d.name != key {",
+   "expect": [
+    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone",
+    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+   ]
+  },
+  {
+   "name": "f4-changes-a-typed-list",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "if !takes_formula(&d.name, key) {\n                s = cycle_anchors(&s);",
+   "new": "if !s.starts_with('=') {\n                s = cycle_anchors(&s);",
+   "expect": [
+    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
    ]
   }
  ],
- "sha": "2b0e35024c4972c74a37c0d48ba3cd62806e86e2",
- "name": "consolidate-var"
+ "sha": "b83095a28e8142bdb87348174034b0c12a5afb94",
+ "name": "list-source"
 }
