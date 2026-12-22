@@ -44,55 +44,64 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "protected_sheet_refuses_layout_commands"
+  "a_filter_hides_the_same_rows"
  ],
  "breaks": [
   {
-   "name": "width-unguarded",
-   "file": "crates/engine/src/cmd/format/sizes.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Formatting columns\", |p| p.format_columns)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
-   "new": "    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
-   "expect": [
-    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
-   ]
-  },
-  {
-   "name": "width-asks-for-rows",
-   "file": "crates/engine/src/cmd/format/sizes.rs",
-   "old": "|p| p.format_columns)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
-   "new": "|p| p.format_rows && p.sort)?;\n    edit(s, |cx| {\n        let sheet = cx.sheet_mut(si)?;\n        sheet.default",
-   "expect": [
-    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
-   ]
-  },
-  {
-   "name": "outline-unguarded",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "            refuse_unless_outline_allowed(s, si, rows)?;\n",
-   "new": "            let _ = rows;\n",
-   "expect": [
-    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
-   ]
-  },
-  {
-   "name": "outline-rows-only",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "        if bool_param(p, key).is_some() {\n            refuse",
-   "new": "        if rows && bool_param(p, key).is_some() {\n            refuse",
-   "expect": [
-    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
-   ]
-  },
-  {
-   "name": "sparkline-unguarded",
-   "file": "crates/engine/src/cmd/insert/objects.rs",
-   "old": "    // Not cell content, so the check after the edit doesn't see it.\n    if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.is_protected()) {\n        return Err(EngineError::Other(PROTECTED.into()));\n    }\n",
+   "name": "rows-stay",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    shift_filtered_rows(sh, e);\n",
    "new": "",
    "expect": [
-    "tests::protected_sheet_refuses_layout_commands_its_permissions_do_not_allow"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+   ]
+  },
+  {
+   "name": "tables-left-out",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    for list in sheet.chain(tables).filter(",
+   "new": "    drop(tables);\n    for list in sheet.filter(",
+   "expect": [
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+   ]
+  },
+  {
+   "name": "list-left-out",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    for list in sheet.chain(tables).filter(",
+   "new": "    drop(sheet);\n    for list in tables.filter(",
+   "expect": [
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+   ]
+  },
+  {
+   "name": "old-rows-stay-hidden",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        sh.rows.entry(*from).or_default().hidden = false;\n",
+   "new": "        let _ = from;\n",
+   "expect": [
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+   ]
+  },
+  {
+   "name": "shown-instead-of-moved",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        sh.rows.entry(to).or_default().hidden = true;\n",
+   "new": "        let _ = to;\n",
+   "expect": [
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+   ]
+  },
+  {
+   "name": "every-hidden-row",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "sh.rows.range(list.start.row..=list.end.row).filter(",
+   "new": "sh.rows.range(list.start.row..).filter(",
+   "expect": [
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   }
  ],
- "sha": "8b1f8d1db405c8dad9b33b5feeb3c6461636a9be",
- "name": "layout-guard"
+ "sha": "f7ac03af3cf35832cfa4092b65b6f58374d198ad",
+ "name": "filter-rows"
 }
