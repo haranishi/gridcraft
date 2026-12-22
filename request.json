@@ -43,91 +43,118 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_range_on_another_sheet"
+  "a_table_of_whole"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !same {\n",
-   "new": "        if !same && false {\n",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if false\n",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "number-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "            Some(Json::Number(n)) => n.as_u64().is_none_or(|i| named.is_some_and(|k| k as u64 == i)),\n",
-   "new": "            Some(Json::Number(_)) => true,\n",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_cols()\n",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "name-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,\n",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_rows()\n",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "every-selection",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.count() > 0\n",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "far-edges-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "r.end = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r).end;",
+   "expect": [
+    "a_table_of_whole_columns_or_rows_covers_their_data"
+   ]
+  },
+  {
+   "name": "formatted-cells-count",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".filter(|(_, cell)| cell.has_content())",
    "new": "",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "cell-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "[\"range\", \"cell\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
-   "new": "[\"range\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
+   "name": "ends-with-the-sheet",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "drop((held, spilled));\n        r = sh.used_range().and_then(|u| r.intersection(&u)).unwrap_or(r);",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "compared-as-text",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,",
-   "new": "            Some(Json::String(n)) => *n == name,",
+   "name": "spilled-values-forgotten",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "r = held.chain(spilled).map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
+   "new": "drop(spilled);\n        r = held.map(RangeRef::cell).reduce(|a, b| a.union(&b)).unwrap_or(r);",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "unknown-prefix-accepted",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !same {\n",
-   "new": "        if !same && named.is_some() {\n",
+   "name": "headers-alone-are-data",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".is_text()) && r.start.row < last_row)",
+   "new": ".is_text()) && r.height() > 1)",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "null-is-a-sheet",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "            _ => true,\n        };\n        if !same",
-   "new": "            _ => p.get(\"sheet\").is_none(),\n        };\n        if !same",
+   "name": "one-row-is-headers",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".is_text()) && r.start.row < last_row)",
+   "new": ".is_text()) && r.start.row <= last_row)",
    "expect": [
-    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "null-is-a-range",
-   "file": "crates/engine/src/cmd/data.rs",
-   "old": "p.get(\"range\").is_none_or(Json::is_null)",
-   "new": "p.get(\"range\").is_none()",
+   "name": "no-row-for-the-data",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if header && r.height() == 1 {\n",
+   "new": "    if false && header && r.height() == 1 {\n",
    "expect": [
-    "a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "null-is-a-range-to-sort",
-   "file": "crates/engine/src/cmd/data/sort.rs",
-   "old": "p.get(\"range\").is_none_or(Json::is_null)",
-   "new": "p.get(\"range\").is_none()",
+   "name": "added-row-in-another-table",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "any(|t| t.range.intersects(&r))) {\n        return Err(EngineError::Other(\"A table can't overlap another table.\".into()));",
+   "new": "any(|t| t.range.intersects(&r) && (r.height() != 2 || t.range.contains(r.start)))) {\n        return Err(EngineError::Other(\"A table can't overlap another table.\".into()));",
    "expect": [
-    "a_range_on_another_sheet_than_the_named_one_is_refused"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   }
  ],
- "sha": "c6533aff757f2d70277f93b4a523d12dac633d81",
- "name": "sheet-agree"
+ "sha": "9533ad3fff5d0e0539d84cdc67d1bf26014acd14",
+ "name": "subtotal-lines"
 }
