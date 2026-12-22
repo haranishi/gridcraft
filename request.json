@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,80 +41,12 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-ui-egui",
   "--test",
   "it",
-  "fill_carries_rules"
+  "file_menu"
  ],
- "breaks": [
-  {
-   "name": "original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
-   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
-   "expect": [
-    "a_fill_widens_the_rule_it_starts_from",
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
-    "rows_a_filter_hides_do_not_get_the_rule",
-    "a_rule_on_part_of_the_source_repeats_with_the_source",
-    "a_rule_follows_the_fills_that_carry_formats"
-   ]
-  },
-  {
-   "name": "values-only-carries",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
-   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
-   "expect": [
-    "a_rule_follows_the_fills_that_carry_formats"
-   ]
-  },
-  {
-   "name": "hidden-rows-get-it",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    let hidden = row_bands(skip_rows);",
-   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
-   "expect": [
-    "rows_a_filter_hides_do_not_get_the_rule"
-   ]
-  },
-  {
-   "name": "formula-not-rehosted",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
-   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "off-sheet-formula-kept",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "errors(m) > errors(f)",
-   "new": "errors(m) > errors(f) + 9",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "ranges-not-joined",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    join_ranges(&mut wide);\n",
-   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
-   "expect": [
-    "a_fill_widens_the_rule_it_starts_from"
-   ]
-  },
-  {
-   "name": "error-name-in-a-text",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "f.matches(\"#REF!\").count();",
-   "new": "usize::from(f.contains(\"#REF!\"));",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  }
- ],
- "sha": "c30f13dcab602bb156f95f74fe011f3b22341994",
- "name": "fill-rules"
+ "breaks": [],
+ "sha": "d587c2ec54dd17d55117ffefb501862db1015306",
+ "name": "mac-close"
 }
