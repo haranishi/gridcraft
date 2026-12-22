@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -27,83 +27,79 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "cmd::pivot::tests"
+  "gridcraft-functions",
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/pivot/compute.rs",
-   "old": "if acc.is_blank() { Value::Empty } else { acc.result(definition.func) }",
-   "new": "acc.result(definition.func)",
+   "edits": [
+    {
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "&key_order(rf.cols, &sort, flat)",
+     "new": "&key_order(rf.cols, sort.get(..1).unwrap_or_default(), true)"
+    },
+    {
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "before: total < 0, by_value, flat }",
+     "new": "before: total < 0, by_value, flat: true }"
+    },
+    {
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "        1 => true,\n        _ => return Err(CellError::Value),",
+     "new": "        1 => true,\n        _ => false,"
+    }
+   ],
    "expect": [
-    "an_item_with_only_blank_values_is_an_empty_cell_for_every_function",
-    "an_item_with_only_blank_values_is_still_a_value_cell",
-    "a_calculated_field_takes_blank_values_as_zero",
-    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
+    "groupby_sorts_within_groups",
+    "groupby_sort_by_value_orders_groups_by_their_total",
+    "groupby_sorts_three_key_levels",
+    "groupby_rejects_bad_sort_lists_and_relationships"
    ]
   },
   {
-   "name": "text-is-blank",
-   "file": "crates/engine/src/pivot/items.rs",
-   "old": "self.count == 0",
-   "new": "self.nums == 0",
+   "name": "groups-in-key-order",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "Some((&x, &y)) => by(group_value(x), group_value(y)).then(x.cmp(&y)),",
+   "new": "Some((&x, &y)) => x.cmp(&y),",
    "expect": [
-    "an_item_with_only_blank_values_is_an_empty_cell_for_every_function"
+    "groupby_sort_by_value_orders_groups_by_their_total",
+    "groupby_sorts_three_key_levels"
    ]
   },
   {
-   "name": "running-total-skips-blank",
-   "file": "crates/engine/src/pivot/compute.rs",
-   "old": "if value.is_empty() { Some(0.0) } else { value.as_f64() }",
-   "new": "value.as_f64()",
+   "name": "list-order-moves-the-levels",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "    if !flat {\n        order.sort_by_key",
+   "new": "    if !flat && listed.len() < 2 {\n        order.sort_by_key",
    "expect": [
-    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
+    "groupby_sorts_within_groups"
    ]
   },
   {
-   "name": "blank-total-as-divisor",
-   "file": "crates/engine/src/pivot/compute.rs",
-   "old": "Some(Value::Number(0.0) | Value::Empty)",
-   "new": "Some(Value::Number(0.0))",
+   "name": "value-column-in-a-list",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "(1..=key_cols as u64).contains",
+   "new": "(1..=key_cols as u64 + 1).contains",
    "expect": [
-    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
+    "groupby_rejects_bad_sort_lists_and_relationships"
    ]
   },
   {
-   "name": "blank-sorts-last",
-   "file": "crates/engine/src/pivot/compute.rs",
-   "old": "accs.get(vi).map(|a| a.result(v.func))",
-   "new": "accs.get(vi).filter(|a| !a.is_blank()).map(|a| a.result(v.func))",
+   "name": "aggregate-for-only-children",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "is_some_and(|&n| n > 1)",
+   "new": "is_some_and(|&n| n > 0)",
    "expect": [
-    "an_item_with_only_blank_values_keeps_its_place_when_sorted_by_value"
-   ]
-  },
-  {
-   "name": "blank-not-indexed",
-   "file": "crates/engine/src/pivot/compute.rs",
-   "old": "let Some(raw) = raw else { continue };",
-   "new": "let Some(raw) = raw.filter(|_| !blank) else { continue };",
-   "expect": [
-    "an_item_with_only_blank_values_is_still_a_value_cell"
+    "groupby_value_sort_calls_a_lambda_once_per_group"
    ]
   }
  ],
- "sha": "9da5418da4edf094d24ed85bc30736aa10038a50",
- "name": "pivot-blank"
+ "sha": "5c5963cbd09dcd3081f0df63eea02ef999e1c42a",
+ "name": "group-sort"
 }
