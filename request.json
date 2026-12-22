@@ -1,18 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,54 +27,89 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
-  "--",
-  "shape_text_rtl"
+  "pasted_column_widths"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if false {",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
+   "new": "let info = copied;",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "pasted_column_widths_bring_nothing_but_the_widths"
    ]
   },
   {
-   "name": "every-rectangle-is-marked",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if prst == \"rect\" {",
+   "name": "format-number-comes-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
+   "new": "let info = LineInfo { size: copied.size.or(standard), outline: own.outline, collapsed: own.collapsed, ..copied };",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "pasted_column_widths_bring_nothing_but_the_widths"
    ]
   },
   {
-   "name": "changed-text-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "icon_name(obj) == Some(text.as_str())",
-   "new": "icon_name(obj).is_some()",
+   "name": "outline-group-comes-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let info = LineInfo { size: copied.size.or(standard), style: own.style, outline: own.outline, collapsed: own.collapsed, ..copied };",
+   "new": "let info = LineInfo { size: copied.size.or(standard), style: own.style, collapsed: own.collapsed, ..copied };",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "pasted_column_widths_bring_nothing_but_the_widths"
    ]
   },
   {
-   "name": "changed-outline-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "if kind == ShapeKind::Rectangle && prst == \"rect\" && icon_name",
-   "new": "if icon_name",
+   "name": "standard-width-is-skipped",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let copied = src_sheet.cols.get(&from).copied().unwrap_or_default();",
+   "new": "let Some(copied) = src_sheet.cols.get(&from).copied() else { continue };",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "pasted_column_widths_bring_nothing_but_the_widths"
+   ]
+  },
+  {
+   "name": "another-sheets-standard-width-is-not-the-same",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "copied.size.or(standard)",
+   "new": "copied.size",
+   "expect": [
+    "pasted_column_widths_bring_nothing_but_the_widths"
+   ]
+  },
+  {
+   "name": "first-column-when-transposed",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "src.end.col } else { src.start.col + dc % w }",
+   "new": "src.start.col } else { src.start.col + dc % w }",
+   "expect": [
+    "pasted_column_widths_bring_nothing_but_the_widths"
+   ]
+  },
+  {
+   "name": "columns-without-settings-are-stored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if info != LineInfo::default() {",
+   "new": "if dc < u32::MAX {",
+   "expect": [
+    "pasted_column_widths_bring_nothing_but_the_widths"
    ]
   }
  ],
- "sha": "410d1a5de3d10ff2539b4d190d58323423fa6fa1",
- "name": "icon-save"
+ "sha": "fff5f3bec8386598ad244acbefc59b7f53ed75ad",
+ "name": "paste-widths"
 }
