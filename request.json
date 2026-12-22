@@ -1,118 +1,26 @@
 {
- "group": "ui-egui",
- "suites": [
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-engine"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
-  ]
- ],
- "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
-  ]
- ],
+ "group": "engine",
+ "suites": [],
+ "checks": [],
  "test": [
   "test",
   "-p",
   "gridcraft-engine",
-  "-p",
-  "gridcraft-ui-egui",
-  "--no-fail-fast",
+  "--lib",
   "--",
-  "slicer"
+  "an_array_parameter_takes_nothing_else"
  ],
  "breaks": [
   {
-   "name": "slicers-unguarded",
-   "file": "crates/engine/src/cmd/slicer.rs",
-   "old": "    super::refuse_unless_allowed(s, d.wb.active_sheet(), \"Filtering\", |p| p.autofilter)?;\n",
-   "new": "",
+   "name": "read-after-installing",
+   "file": "crates/engine/src/cmd/data/filter.rs",
+   "old": "    // Read first: installing a filter is a change of its own.\n    let listed = list_param(p, \"data.filterBy\", \"values\")?;\n    let Some(sh) = s.doc()?.wb.sheet(sheet) else { return Err(EngineError::NoDocument) };\n    let af = match &sh.autofilter {\n        Some(a) => a.clone(),\n        None => {\n            install_filter(s, &json!({}))?;\n            s.doc()?.wb.sheet(sheet).and_then(|sh| sh.autofilter.clone()).ok_or_else(|| EngineError::Other(\"no filter\".into()))?\n        }\n    };\n",
+   "new": "    let Some(sh) = s.doc()?.wb.sheet(sheet) else { return Err(EngineError::NoDocument) };\n    let af = match &sh.autofilter {\n        Some(a) => a.clone(),\n        None => {\n            install_filter(s, &json!({}))?;\n            s.doc()?.wb.sheet(sheet).and_then(|sh| sh.autofilter.clone()).ok_or_else(|| EngineError::Other(\"no filter\".into()))?\n        }\n    };\n    // Read first: installing a filter is a change of its own.\n    let listed = list_param(p, \"data.filterBy\", \"values\")?;\n",
    "expect": [
-    "tests::slicers_and_advanced_filter_need_the_permission_to_filter",
-    "objects::a_slicer_that_may_not_filter_says_so"
-   ]
-  },
-  {
-   "name": "advanced-filter-unguarded",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Filtering\", |p| p.autofilter)?;\n",
-   "new": "",
-   "expect": [
-    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
-   ]
-  },
-  {
-   "name": "always-refused",
-   "file": "crates/engine/src/cmd/slicer.rs",
-   "old": "|p| p.autofilter)?;\n",
-   "new": "|_| false)?;\n",
-   "expect": [
-    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
-   ]
-  },
-  {
-   "name": "another-permission",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "|p| p.autofilter)?;\n",
-   "new": "|p| p.sort)?;\n",
-   "expect": [
-    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
-   ]
-  },
-  {
-   "name": "silent-tile",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "                app.run_or_alert(\"slicer.toggle\"",
-   "new": "                let _ = app.run(\"slicer.toggle\"",
-   "expect": [
-    "objects::a_slicer_that_may_not_filter_says_so"
-   ]
-  },
-  {
-   "name": "silent-clear",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "                app.run_or_alert(\"slicer.clear\"",
-   "new": "                let _ = app.run(\"slicer.clear\"",
-   "expect": [
-    "objects::a_slicer_that_may_not_filter_says_so"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   }
  ],
- "sha": "40e07d5ed04b5a02a437f04c0857612ca08cbbbf",
- "name": "filter-guard"
+ "sha": "7c9f4c1a66f8540d9682bc412154f13cdae922ff",
+ "name": "list-params"
 }
