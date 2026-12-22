@@ -1,11 +1,11 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
@@ -13,8 +13,6 @@
    "clippy",
    "-p",
    "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -43,49 +41,48 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "fill_options_button"
+  "gridcraft-engine",
+  "--lib",
+  "autosum"
  ],
  "breaks": [
   {
-   "name": "the-fill-stays-undone",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "            let _ = app.run(\"edit.redo\", json!({}));\n",
-   "new": "",
+   "name": "original",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "Some(_) => (target_sheet(s, p)?, target_range(s, p)?),",
+   "new": "Some(_) => (d.wb.active_sheet(), target_range(s, p)?),",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "the-selection-is-lost",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "                d.selection = filled;\n",
-   "new": "                let _ = (d, filled);\n",
+   "name": "unknown-sheet",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "Some(_) => (target_sheet(s, p)?, target_range(s, p)?),",
+   "new": "Some(_) => (target_sheet(s, p).unwrap_or(d.wb.active_sheet()), target_range(s, p)?),",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "the-anchor-is-lost",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "                d.selection = filled;\n",
-   "new": "                d.selection = filled;\n                d.selection.anchor = tag.target.start;\n",
+   "name": "one-cell",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "json!({\"sheet\": sheet, \"cell\": at.a1(), \"input\": text})",
+   "new": "json!({\"cell\": at.a1(), \"input\": text})",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "the-button-goes-away",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "        set_fill_tag(app, tag.src, tag.target);\n",
-   "new": "",
+   "name": "reads-the-active-sheet",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
+   "new": "    let sh = d.wb.active().ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
    "expect": [
-    "a_refused_choice_leaves_the_fill_the_drag_made"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   }
  ],
- "sha": "1195641d0e7754fa6d8e0561a276f7b07a474f2b",
- "name": "protect-formats"
+ "sha": "efe0709ab118e0f628dd2634786177ac5947dc03",
+ "name": "sum-sheet"
 }
