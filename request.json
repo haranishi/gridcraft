@@ -43,93 +43,55 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "whole_rows_and_columns_fill",
-  "one_row_or_column_is_filled"
+  "chart"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        let Some(used) = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()) else { return Ok(Json::Null) };\n        if cols {\n            (r.start.row, r.end.row) = (used.start.row, used.end.row);\n        }\n        if rows {\n            (r.start.col, r.end.col) = (used.start.col, used.end.col);\n        }\n    }\n",
-   "new": "        match s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()).and_then(|u| r.intersection(&u)) {\n            Some(u) => r = u,\n            None => return Ok(Json::Null),\n        }\n    }\n",
+   "file": "crates/engine/src/cmd/insert/chart.rs",
+   "old": "    std::iter::once(active)\n        .chain((0..wb.sheets.len()).filter(|&i| i != active))\n",
+   "new": "    std::iter::once(active)\n",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "a_chart_is_found_by_its_id_from_another_sheet"
    ]
   },
   {
-   "name": "columns-narrowed-both-ways",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        if rows {\n",
-   "new": "        if rows || cols {\n",
+   "name": "what-is-no-id-means-the-last-chart",
+   "file": "crates/engine/src/cmd/insert/chart.rs",
+   "old": "    if p.get(\"chart\").is_none_or(Json::is_null) {\n",
+   "new": "    if u32_param(p, \"chart\").is_none() {\n",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "a_chart_is_found_by_its_id_from_another_sheet"
    ]
   },
   {
-   "name": "rows-narrowed-both-ways",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        if cols {\n            (r.start.row",
-   "new": "        if rows || cols {\n            (r.start.row",
+   "name": "sheet-order-only",
+   "file": "crates/engine/src/cmd/insert/chart.rs",
+   "old": "    std::iter::once(active)\n        .chain((0..wb.sheets.len()).filter(|&i| i != active))\n",
+   "new": "    (0..wb.sheets.len())\n",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "a_chart_is_found_by_its_id_from_another_sheet"
    ]
   },
   {
-   "name": "one-row-left-counts-down",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "if dr == 1 && one_row {",
-   "new": "if dr == 1 && r.height() == 1 {",
+   "name": "no-id-means-any-sheet",
+   "file": "crates/engine/src/cmd/insert/chart.rs",
+   "old": "        let last = wb.sheet(active).ok_or(EngineError::NoDocument)?.charts.len().checked_sub(1);\n        return last.map(|i| (active, i)).ok_or_else(|| bad(\"chart\", \"no chart on this sheet\"));\n",
+   "new": "        let last = (0..wb.sheets.len()).find_map(|i| Some((i, wb.sheet(i)?.charts.len().checked_sub(1)?)));\n        return last.ok_or_else(|| bad(\"chart\", \"no chart on this sheet\"));\n",
    "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
+    "a_chart_is_found_by_its_id_from_another_sheet"
    ]
   },
   {
-   "name": "one-column-left-counts-right",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "if dc == 1 && one_col {",
-   "new": "if dc == 1 && r.width() == 1 {",
+   "name": "too-large-means-the-largest",
+   "file": "crates/engine/src/cmd/insert/chart.rs",
+   "old": ".and_then(|v| u32::try_from(v).ok());",
+   "new": ".map(|v| v.min(u64::from(u32::MAX)) as u32);",
    "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
-   ]
-  },
-  {
-   "name": "one-row-left-counts-up",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "if dr == -1 && one_row {",
-   "new": "if dr == -1 && r.height() == 1 {",
-   "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
-   ]
-  },
-  {
-   "name": "one-column-left-counts-left",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "if dc == -1 && one_col {",
-   "new": "if dc == -1 && r.width() == 1 {",
-   "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
-   ]
-  },
-  {
-   "name": "one-row-up-does-nothing",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "r.end.row = r.end.row.saturating_add(1).min(gridcraft_core::MAX_ROWS - 1);",
-   "new": "",
-   "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
-   ]
-  },
-  {
-   "name": "one-column-left-does-nothing",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "r.end.col = r.end.col.saturating_add(1).min(gridcraft_core::MAX_COLS - 1);",
-   "new": "",
-   "expect": [
-    "one_row_or_column_is_filled_from_the_one_beside_it"
+    "a_chart_is_found_by_its_id_from_another_sheet"
    ]
   }
  ],
- "sha": "6106f2a86a788598af33a7db49072f3afda8b5b9",
- "name": "fill-lines"
+ "sha": "dca6bc235c8f708afde6b4d9a836cb28f52cb5ea",
+ "name": "chart-by-id"
 }
