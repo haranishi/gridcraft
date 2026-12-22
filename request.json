@@ -42,97 +42,56 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--test",
-  "it",
-  "fill_carries_rules"
+  "--lib",
+  "a_sort_key_has_to_be_in_the_range"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
-   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "key.filter(|k| lines.contains(k)).ok_or_else(|| bad(\"data.sort\", format!(\"a sort key has to be a {what} of {}\", r.a1())))",
+   "new": "{ let _ = what; Ok(key.unwrap_or(*lines.start()).clamp(*lines.start(), *lines.end())) }",
    "expect": [
-    "a_fill_widens_the_rule_it_starts_from",
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
-    "rows_a_filter_hides_do_not_get_the_rule",
-    "a_rule_on_part_of_the_source_repeats_with_the_source",
-    "a_rule_follows_the_fills_that_carry_formats"
+    "a_sort_key_has_to_be_in_the_range"
    ]
   },
   {
-   "name": "values-only-carries",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
-   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
+   "name": "outside-passes",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "key.filter(|k| lines.contains(k)).ok_or_else(",
+   "new": "key.ok_or_else(",
    "expect": [
-    "a_rule_follows_the_fills_that_carry_formats"
+    "a_sort_key_has_to_be_in_the_range"
    ]
   },
   {
-   "name": "hidden-rows-get-it",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    let hidden = row_bands(skip_rows);",
-   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
+   "name": "quick-sort-clamps",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "Some(v) => key_in_range(col_param(Some(v), r.start.col), r, false)?,",
+   "new": "Some(v) => col_param(Some(v), r.start.col).unwrap_or(0).clamp(r.start.col, r.end.col),",
    "expect": [
-    "rows_a_filter_hides_do_not_get_the_rule"
+    "a_sort_key_has_to_be_in_the_range"
    ]
   },
   {
-   "name": "formula-not-rehosted",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();",
-   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();",
+   "name": "null-is-a-name",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "match p.get(\"column\").filter(|v| !v.is_null()) {",
+   "new": "match p.get(\"column\") {",
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+    "a_sort_key_has_to_be_in_the_range"
    ]
   },
   {
-   "name": "off-sheet-formula-kept",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "errors(m) > errors(f)",
-   "new": "errors(m) > errors(f) + 9",
+   "name": "columns-checked-as-rows",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "col: key_in_range(col, r, by_cols)?,",
+   "new": "col: key_in_range(col, r, false)?,",
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "ranges-not-joined",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    join_ranges(&mut wide);\n",
-   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
-   "expect": [
-    "a_fill_widens_the_rule_it_starts_from"
-   ]
-  },
-  {
-   "name": "error-name-in-a-text",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "        n\n    };\n    if formulas",
-   "new": "        let _: usize = n;\n        usize::from(f.contains(\"#REF!\"))\n    };\n    if formulas",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "error-name-of-a-sheet",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "        n\n    };\n    if formulas",
-   "new": "        let _: usize = n;\n        f.matches(\"#REF!\").count()\n    };\n    if formulas",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "unreadable-counts-as-no-error",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "else { return usize::MAX };",
-   "new": "else { return 0 };",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+    "a_sort_key_has_to_be_in_the_range"
    ]
   }
  ],
- "sha": "8ede35c69f2e8bba89c1424bb1d3a45bf2404128",
- "name": "fill-rules"
+ "sha": "2f2b077b9f258a8838afbf2da835978ef8ebf9bc",
+ "name": "sort-column"
 }
