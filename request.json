@@ -44,74 +44,73 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "total",
-  "table"
+  "link"
  ],
  "breaks": [
   {
-   "name": "every-column-is-written",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "only.is_none_or(|only| only == *i)",
-   "new": "only.is_none_or(|_| *i < 9999)",
+   "name": "typed-link-stays-plain",
+   "file": "crates/engine/src/links.rs",
+   "old": "(false, true) if plain => hyperlink_style(wb, style),",
+   "new": "(false, true) if plain => style,",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "only-the-first-column-when-turned-on",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "write_totals(sh, ti, None);",
-   "new": "write_totals(sh, ti, Some(0));",
+   "name": "own-colour-is-overwritten",
+   "file": "crates/engine/src/links.rs",
+   "old": "(false, true) if plain => hyperlink_style(wb, style),",
+   "new": "(false, true) => hyperlink_style(wb, style),",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "none-takes-a-label-away",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "if f != TotalsFn::None || sh.cell(at).is_some_and(|c| c.formula.is_some()) {",
-   "new": "if f != TotalsFn::None || at.row > 0 {",
+   "name": "typing-again-brings-the-look-back",
+   "file": "crates/engine/src/links.rs",
+   "old": "(false, true) if plain => hyperlink_style(wb, style),",
+   "new": "(_, true) if plain => hyperlink_style(wb, style),",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "none-leaves-the-calculation",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "if f != TotalsFn::None || sh.cell(at).is_some_and(|c| c.formula.is_some()) {",
-   "new": "if f != TotalsFn::None {",
+   "name": "look-stays-without-the-formula",
+   "file": "crates/engine/src/links.rs",
+   "old": "(true, false) => remove_hyperlink_style(wb, style, inherited),",
+   "new": "(true, false) => style,",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "unknown-function-is-the-sum",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "        _ => return Err(bad(\"table.totalFunction\", format!(\"function {function}: sum, average, count, countNums, max, min, stdDev, var or none\"))),\n",
-   "new": "        _ => TotalsFn::Sum,\n",
+   "name": "any-call-counts-as-a-link",
+   "file": "crates/engine/src/links.rs",
+   "old": "Expr::Call(name, args) if name == \"HYPERLINK\" => args.first(),",
+   "new": "Expr::Call(_, args) => args.first(),",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "unknown-column-is-ignored",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    let i = column.ok_or_else(|| bad(\"table.totalFunction\", format!(\"the table has no column named `{name}`\")))?;\n",
-   "new": "    let i = column.unwrap_or(9999);\n",
+   "name": "constants-keep-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "    if !input.starts_with('=') {\n        style = crate::links::typed_style",
+   "new": "    if input.is_empty() {\n        style = crate::links::typed_style",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "no-function-is-none",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".unwrap_or_else(|| json!(\"sum\"))",
-   "new": ".unwrap_or_else(|| json!(\"none\"))",
+   "name": "clearing-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "    if !input.starts_with('=') {\n        style = crate::links::typed_style",
+   "new": "    if !input.starts_with('=') && !input.is_empty() {\n        style = crate::links::typed_style",
    "expect": [
-    "tests::a_total_row_function_changes_its_own_column_only"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   }
  ],
- "sha": "402ddc3cd05c2a2456ee9378cecf6f47e9f5f933",
- "name": "one-total"
+ "sha": "90c127711da85b31ac968d067c2045cb4627d79f",
+ "name": "link-look"
 }
