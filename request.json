@@ -1,111 +1,22 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
-  ]
- ],
- "checks": [
+   "gridcraft-xlsx"
+  ],
   [
-   "clippy",
+   "test",
+   "--no-fail-fast",
    "-p",
-   "gridcraft-engine",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
+   "gridcraft-ui-egui"
   ]
  ],
- "test": [
-  "test",
-  "-p",
-  "gridcraft-engine",
-  "--lib",
-  "cmd::edit::tests"
- ],
- "breaks": [
-  {
-   "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        && splits_array(sh, src)\n",
-   "new": "        && false\n",
-   "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused",
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
-   ]
-  },
-  {
-   "name": "formula-cell-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
-   "new": "src.contains(c)",
-   "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused"
-   ]
-  },
-  {
-   "name": "blocked-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
-   "new": "",
-   "expect": [
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
-   ]
-  },
-  {
-   "name": "whole-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && !src.contains_range(&a)",
-   "new": "",
-   "expect": [
-    "a_cut_that_holds_a_whole_legacy_array_moves_it",
-    "a_dragged_part_of_a_legacy_array_is_refused"
-   ]
-  },
-  {
-   "name": "clipboard-snapshot",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
-   "new": "src_wb.sheet(clip.sheet)\n        && splits",
-   "expect": [
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
-   ]
-  },
-  {
-   "name": "redo-dropped",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            d.redo = before.2;\n",
-   "new": "",
-   "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused"
-   ]
-  }
- ],
- "sha": "74e95d5bd38ee4d806c5e84a7ea4f32e5343a714",
- "name": "array-cut"
+ "checks": [],
+ "test": [],
+ "breaks": [],
+ "sha": "4f6e2ee97e2bdb30a190f752b1732995dc891bc9",
+ "name": "sheet-name"
 }
