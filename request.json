@@ -5,12 +5,20 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -40,103 +48,135 @@
  ],
  "test": [
   "test",
+  "--no-fail-fast",
   "-p",
   "gridcraft-engine",
+  "-p",
+  "gridcraft-model",
   "--lib",
-  "a_painted_format_unlocks"
+  "--",
+  "inserting_",
+  "structural_shifts"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
-   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |_: Lock, c: Lock| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]);",
+   "name": "only-the-first-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, _: Lock| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]);",
+   "name": "no-room-made-by-the-areas-before",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "lines-on-their-own",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| (r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1])) || (c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]));",
+   "name": "last-area-first",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "column-outranks-row",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1]);",
+   "name": "past-the-end",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                let count = count.min(limit.saturating_sub(at));\n",
+   "new": "                let count = count.min(limit);\n",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "was-unlocked-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
-   "new": "let unlocks = |r: Lock, c: Lock| !r.1.or(c.1).unwrap_or(default[1]);",
+   "name": "formulas-follow-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "unformatted-always-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
-   "new": "u64::from(all)",
+   "name": "push-off-counts-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "unformatted-never-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
-   "new": "u64::from(all).saturating_sub(u64::MAX)",
+   "name": "push-off-counts-areas-below",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "default-always-locked",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
-   "new": "[old.0, new.0].map(|_| true)",
+   "name": "no-format-from-above",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
+   "new": "                edits.push",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "own-formats-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "unlocked > cells.len() as u64 || unlocked > cells.iter().filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
-   "new": "let _ = cells;\n    unlocked > 0",
+   "name": "cells-move-for-one-row-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-for-one-column-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
+   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-once-per-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
+   "expect": [
+    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
+   ]
+  },
+  {
+   "name": "store-line-itself-stays",
+   "file": "crates/model/src/store.rs",
+   "old": "totals.partition_point(|&(at, _)| at <= line)",
+   "new": "totals.partition_point(|&(at, _)| at < line)",
+   "expect": [
+    "structural_shifts_match_per_cell_shifts"
    ]
   }
  ],
- "sha": "47742b4732283ff9945b3a7b98810a927f55428e",
- "name": "line-locks"
+ "sha": "db9aa8bc15bdb59e8d77d552d091d7d5369696d2",
+ "name": "insert-areas"
 }
