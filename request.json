@@ -5,6 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-web"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ],
   [
@@ -17,6 +23,8 @@
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-web",
    "-p",
    "gridcraft-engine",
    "-p",
@@ -49,9 +57,97 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "a_host_is_asked"
  ],
- "breaks": [],
- "sha": "4a6b8d00bd721505201b611e057d15ae170f30c8",
+ "breaks": [
+  {
+   "name": "original",
+   "file": "crates/ui-egui/src/app/commands.rs",
+   "old": " || self.session.active().is_some_and(|d| d.save_elsewhere);",
+   "new": ";",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "only-encrypted",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    doc.save_elsewhere = save_elsewhere;\n",
+   "new": "    doc.save_elsewhere = encrypted;\n",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "encrypted-left-out",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    doc.save_elsewhere = save_elsewhere;\n",
+   "new": "    doc.save_elsewhere = imported || read_only;\n",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "import-left-out",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    doc.save_elsewhere = save_elsewhere;\n",
+   "new": "    doc.save_elsewhere = encrypted || read_only;\n",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "every-workbook",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    doc.save_elsewhere = save_elsewhere;\n",
+   "new": "    doc.save_elsewhere = true;\n",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "reserved-ones-too",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    doc.save_elsewhere = save_elsewhere;\n",
+   "new": "    doc.save_elsewhere = save_elsewhere || doc.wb.write_reservation.is_some();\n",
+   "expect": [
+    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+   ]
+  },
+  {
+   "name": "asked-every-time",
+   "file": "apps/gridcraft-web/src/host_save.rs",
+   "old": "        doc.save_elsewhere = false;\n",
+   "new": "",
+   "expect": [
+    "workbook_receipts_mark_saved_and_later_exports_do_not_replace_them"
+   ],
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-web",
+    "host_save"
+   ]
+  },
+  {
+   "name": "an-export-counts",
+   "file": "apps/gridcraft-web/src/host_save.rs",
+   "old": "    if let Some(name) = saved.iter().rev().find(|name| is_workbook(name))",
+   "new": "    if let Some(doc) = app.session.active_mut() {\n        doc.save_elsewhere &= saved.is_empty();\n    }\n    if let Some(name) = saved.iter().rev().find(|name| is_workbook(name))",
+   "expect": [
+    "pdf_receipts_leave_the_workbook_dirty_and_its_title_unchanged"
+   ],
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-web",
+    "host_save"
+   ]
+  }
+ ],
+ "sha": "06e74cf032c761f9b0ce3c442f541c91579848a3",
  "name": "host-save"
 }
