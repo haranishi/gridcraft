@@ -1,34 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-web"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-web",
-   "-p",
    "gridcraft-engine",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -57,113 +41,66 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "a_host_is_asked"
+  "gridcraft-engine",
+  "--lib",
+  "a_rule_checks_the_text"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/app/commands.rs",
-   "old": " || self.session.active().is_some_and(|d| d.save_elsewhere);",
-   "new": ";",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    let v = if wb.styles.get(wb.sheet(sheet)?.style_id(at)).num_fmt.as_str() == \"@\" {\n        Value::text(input)\n    } else {\n        gridcraft_core::parse::parse_input(input, wb.date_system).value\n    };\n    check_value(wb, sheet, at, v, input)\n",
+   "new": "    let v = gridcraft_core::parse::parse_input(input, wb.date_system).value;\n    check_value(wb, sheet, at, v, input)\n",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "only-encrypted",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "    doc.save_elsewhere = save_elsewhere;\n",
-   "new": "    doc.save_elsewhere = encrypted;\n",
+   "name": "apostrophe-counts",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "let text = if let Value::Text(t) = &v { t.as_ref() } else { input };",
+   "new": "let text = input;",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "encrypted-left-out",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "    doc.save_elsewhere = save_elsewhere;\n",
-   "new": "    doc.save_elsewhere = imported || read_only;\n",
+   "name": "apostrophe-counts-in-a-list",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "any(|x| x.eq_ignore_ascii_case(text)),\n        ValidationKind::Custom",
+   "new": "any(|x| x.eq_ignore_ascii_case(input)),\n        ValidationKind::Custom",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "import-left-out",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "    doc.save_elsewhere = save_elsewhere;\n",
-   "new": "    doc.save_elsewhere = encrypted || read_only;\n",
+   "name": "apostrophe-counts-in-the-length",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "let n = text.chars().count() as f64;",
+   "new": "let n = input.chars().count() as f64;",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "every-workbook",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "    doc.save_elsewhere = save_elsewhere;\n",
-   "new": "    doc.save_elsewhere = true;\n",
+   "name": "number-in-a-text-cell-refused",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "_ => match gridcraft_core::parse::parse_input(input, wb.date_system).value.as_f64() {",
+   "new": "_ => match v.as_f64() {",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "reserved-ones-too",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "    doc.save_elsewhere = save_elsewhere;\n",
-   "new": "    doc.save_elsewhere = save_elsewhere || doc.wb.write_reservation.is_some();\n",
+   "name": "circles-type-the-text-again",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "Some(cell) if cell.formula.is_none() => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
+   "new": "Some(cell) if cell.formula.is_none() && false => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
    "expect": [
-    "open_encrypted::a_host_is_asked_where_a_workbook_goes_that_must_not_replace_its_file"
-   ]
-  },
-  {
-   "name": "asked-every-time",
-   "file": "apps/gridcraft-web/src/host_save.rs",
-   "old": "        doc.save_elsewhere = false;\n",
-   "new": "",
-   "expect": [
-    "workbook_receipts_mark_saved_and_later_exports_do_not_replace_them"
-   ],
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-web",
-    "host_save"
-   ]
-  },
-  {
-   "name": "an-export-counts",
-   "file": "apps/gridcraft-web/src/host_save.rs",
-   "old": "    if let Some(name) = saved.iter().rev().find(|name| is_workbook(name))",
-   "new": "    if let Some(doc) = app.session.active_mut() {\n        doc.save_elsewhere &= saved.is_empty();\n    }\n    if let Some(name) = saved.iter().rev().find(|name| is_workbook(name))",
-   "expect": [
-    "pdf_receipts_leave_the_workbook_dirty_and_its_title_unchanged"
-   ],
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-web",
-    "host_save"
-   ]
-  },
-  {
-   "name": "kept-after-a-save-to-a-path",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "        d.save_elsewhere = false;\n",
-   "new": "",
-   "expect": [
-    "a_decrypted_workbook_never_overwrites_its_encrypted_original"
-   ],
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "a_decrypted_workbook"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   }
  ],
- "sha": "a6a5521af1ab5c95eaaeb3b61b1027b9380fc3f7",
- "name": "host-save"
+ "sha": "0630c4ab8ca1d3cb213f1d10131fc4d0be97ace4",
+ "name": "typed-text"
 }
