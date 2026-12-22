@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,79 +41,80 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
+  "gridcraft-engine",
   "--test",
   "it",
-  "ref_edit"
+  "fill_carries_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/dialogs/data.rs",
-   "old": "fields.push(Ref { key: \"formula1\", label: \"Source:\" });",
-   "new": "fields.push(Text { key: \"formula1\", label: \"Source:\" });",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
+   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells",
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks",
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "a_fill_widens_the_rule_it_starts_from",
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
+    "rows_a_filter_hides_do_not_get_the_rule",
+    "a_rule_on_part_of_the_source_repeats_with_the_source",
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "no-equals-sign",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "s = if takes_formula(&d.name, key) { format!(\"={sel}\") } else { sel.clone() };",
-   "new": "s = sel.clone();",
+   "name": "values-only-carries",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
+   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "selection-of-first-pick",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "dialog == \"dataValidation\"\n}",
-   "new": "dialog.is_empty()\n}",
+   "name": "hidden-rows-get-it",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    let hidden = row_bands(skip_rows);",
+   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
    "expect": [
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks"
+    "rows_a_filter_hides_do_not_get_the_rule"
    ]
   },
   {
-   "name": "no-first-focus",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "            super::show::take_first_focus(d, &r);",
-   "new": "            let _ = super::show::take_first_focus;",
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "f4-without-equals",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "s = format!(\"={}\", cycle_anchors(reference));",
-   "new": "s = cycle_anchors(reference);",
+   "name": "off-sheet-formula-kept",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "errors(m) > errors(f)",
+   "new": "errors(m) > errors(f) + 9",
    "expect": [
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "messages-take-the-focus",
-   "file": "crates/ui-egui/src/dialogs/show.rs",
-   "old": "if d.name != \"dataValidation\" || key == \"formula1\" {",
-   "new": "if d.name != key {",
+   "name": "ranges-not-joined",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    join_ranges(&mut wide);\n",
+   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone",
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+    "a_fill_widens_the_rule_it_starts_from"
    ]
   },
   {
-   "name": "f4-changes-a-typed-list",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "if !takes_formula(&d.name, key) {\n                s = cycle_anchors(&s);",
-   "new": "if !s.starts_with('=') {\n                s = cycle_anchors(&s);",
+   "name": "error-name-in-a-text",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "f.matches(\"#REF!\").count();",
+   "new": "usize::from(f.contains(\"#REF!\"));",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   }
  ],
- "sha": "b83095a28e8142bdb87348174034b0c12a5afb94",
- "name": "list-source"
+ "sha": "c30f13dcab602bb156f95f74fe011f3b22341994",
+ "name": "fill-rules"
 }
