@@ -1,18 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,63 +27,63 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
   "--",
-  "pivot_tables"
+  "an_array_parameter_takes_nothing_else"
  ],
  "breaks": [
   {
-   "name": "not-kept",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "        if !written.contains(&false) {\n",
-   "new": "        if written.len() < 9 {\n",
+   "name": "passed-over",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        Some(_) => Err(bad(cmd, format!(\"`{key}` must be an array\"))),\n",
+   "new": "        Some(_) if cmd.is_empty() => Err(bad(cmd, key)),\n        Some(_) => Ok(None),\n",
    "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   },
   {
-   "name": "too-large-counts-as-there",
-   "file": "crates/xlsx/src/pivot/write.rs",
-   "old": "    source(wb, pt, pivot_sheet).is_some()\n",
-   "new": "    resolve_source(wb, &pt.source, pivot_sheet, 0).is_some()\n",
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
+   "new": "        None => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
    "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   },
   {
-   "name": "not-told",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "            parts.source.tell(cx, &pt.name, name);\n",
-   "new": "            let _ = pt;\n",
+   "name": "one-field-refused",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "        Some(Json::String(s)) => Ok(vec![Json::String(s.clone())]),\n",
+   "new": "",
    "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   },
   {
-   "name": "kept-and-modelled",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "        sheet.pivots.retain(|_| written.next() == Some(true));\n",
-   "new": "        let _ = written.next();\n",
+   "name": "read-after-installing",
+   "file": "crates/engine/src/cmd/data/filter.rs",
+   "old": "    } else if let Some(vals) = listed {\n",
+   "new": "    } else if let Some(vals) = list_param(p, \"data.filterBy\", \"values\")? {\n",
    "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
-   ]
-  },
-  {
-   "name": "names-not-read-yet",
-   "file": "crates/xlsx/src/read.rs",
-   "old": "    wb.names_mut().extend(defined);\n    // Every table and name that a PivotTable can get its data from has been read.\n    kept.pivots_without_source(&mut cx, &mut wb, pivot_parts);\n",
-   "new": "    kept.pivots_without_source(&mut cx, &mut wb, pivot_parts);\n    wb.names_mut().extend(defined);\n",
-   "expect": [
-    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   }
  ],
- "sha": "4581fa42d3b65ca9f6aa1cd6f7e8a7e3da6fd0a1",
- "name": "pivot-kept"
+ "sha": "0da2a73016230d83b1dda36703a349f450c099cc",
+ "name": "list-params"
 }
