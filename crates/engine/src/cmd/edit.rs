@@ -371,6 +371,21 @@ fn clear(s: &mut Session, p: &Json, what: &str) -> Result<Json> {
             if matches!(what, "all" | "hyperlinks") {
                 sh.hyperlinks.retain(|c, _| !cleared(*c));
             }
+            // An empty cell shows the format of its row or column. On a protected sheet it stays, as it
+            // also says which empty cells are locked: an unlocked column would be locked afterwards,
+            // and a locked row would open where it crosses one.
+            if matches!(what, "all" | "formats") && !sh.is_protected() {
+                let unformatted = |line: &mut gridcraft_model::LineInfo| {
+                    line.style = None;
+                    *line == gridcraft_model::LineInfo::default()
+                };
+                if whole.is_full_cols() {
+                    sh.cols.retain(|n, line| !(whole.start.col..=whole.end.col).contains(n) || !unformatted(line));
+                }
+                if whole.is_full_rows() {
+                    sh.rows.retain(|n, line| !(whole.start.row..=whole.end.row).contains(n) || skip.contains(n) || !unformatted(line));
+                }
+            }
             if let Some(r) = used
                 && matches!(what, "all" | "formats")
             {
