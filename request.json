@@ -1,26 +1,18 @@
 {
- "group": "xlsx",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-model",
-   "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -35,81 +27,103 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
-  "--lib",
-  "_macro_"
+  "gridcraft-engine",
+  "--test",
+  "it",
+  "fill_carries_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/read.rs",
-   "old": "kept.vba_signatures(&mut cx, &wb_rels, &mut wb);",
-   "new": "",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
+   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save",
-    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+    "a_fill_widens_the_rule_it_starts_from",
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
+    "rows_a_filter_hides_do_not_get_the_rule",
+    "a_rule_on_part_of_the_source_repeats_with_the_source",
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "kept-with-the-workbook-parts",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "p.vba_rels = signed.rels;\n            p.vba_parts = signed.parts;",
-   "new": "p.rels.extend(signed.rels);\n            p.parts.extend(signed.parts);",
+   "name": "values-only-carries",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
+   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "only-the-first-kind",
-   "file": "crates/xlsx/src/passthrough.rs",
-   "old": "&[\"vbaProjectSignature\", \"vbaProjectSignatureAgile\", \"vbaProjectSignatureV3\"]",
-   "new": "&[\"vbaProjectSignature\"]",
+   "name": "hidden-rows-get-it",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    let hidden = row_bands(skip_rows);",
+   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
+    "rows_a_filter_hides_do_not_get_the_rule"
    ]
   },
   {
-   "name": "loss-not-reported",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "cx.warn(format!(\"a digital signature of the macros (VBA project) is lost on save: {why}\"));",
-   "new": "let _ = why;",
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();",
    "expect": [
-    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "parts-renamed",
-   "file": "crates/xlsx/src/passthrough.rs",
-   "old": "    \"xl/vbaprojectsignature\",\n",
-   "new": "",
+   "name": "off-sheet-formula-kept",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "errors(m) > errors(f)",
+   "new": "errors(m) > errors(f) + 9",
    "expect": [
-    "a_macro_project_keeps_its_signatures_on_save"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "empty-relationships-part",
-   "file": "crates/xlsx/src/passthrough/write.rs",
-   "old": ".filter(|p| !p.vba_rels.is_empty())",
-   "new": ".filter(|p| !p.vba_rels.is_empty() || p.vba_parts.is_empty())",
+   "name": "ranges-not-joined",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    join_ranges(&mut wide);\n",
+   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
    "expect": [
-    "an_unsigned_macro_project_gets_no_relationships"
+    "a_fill_widens_the_rule_it_starts_from"
    ]
   },
   {
-   "name": "loss-said-to-be-of-the-macros",
-   "file": "crates/xlsx/src/passthrough/read.rs",
-   "old": "other than digital signatures are lost on save\"",
-   "new": "other than digital signatures were dropped\"",
+   "name": "error-name-in-a-text",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "        n\n    };\n    if formulas",
+   "new": "        let _: usize = n;\n        usize::from(f.contains(\"#REF!\"))\n    };\n    if formulas",
    "expect": [
-    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+   ]
+  },
+  {
+   "name": "error-name-of-a-sheet",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "        n\n    };\n    if formulas",
+   "new": "        let _: usize = n;\n        f.matches(\"#REF!\").count()\n    };\n    if formulas",
+   "expect": [
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   }
  ],
- "sha": "72658a364e7098c3924b339d9a1ab1b6ed1e839a",
- "name": "vba-signature"
+ "sha": "38465deb22e6fdcefeeea845097122fe181a81ba",
+ "name": "fill-rules"
 }
