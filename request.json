@@ -43,109 +43,73 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "clearing_whole_rows"
+  "autosum"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
-   "new": "if false && !sh.is_protected() {",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        sel.end.row",
+   "new": "    if sel.is_full_cols() && false {\n        sel.end.row",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "formats-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
-   "new": "if what == \"formats\" && !sh.is_protected() {",
+   "name": "not-for-all-cells",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        sel.end.row",
+   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        sel.end.row",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "protected-too",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
-   "new": "if matches!(what, \"all\" | \"formats\") {",
+   "name": "one-value-as-a-row",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "if sel.start.row == sel.end.row {",
+   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
-   "new": "                if whole.is_full_rows() && false {\n                    sh.rows.retain(",
+   "name": "one-row-too-far",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        sel.end.row = used.end.row;",
+   "new": "        sel.end.row = used.end.row + 2;",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "                if whole.is_full_cols() {\n                    sh.cols.retain(",
-   "new": "                if whole.is_full_cols() && false {\n                    sh.cols.retain(",
+   "name": "spilled-values-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
+   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "all-is-columns",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
-   "new": "                if whole.is_full_rows() && !whole.is_full_cols() {\n                    sh.rows.retain(",
+   "name": "empty-spilled-cell-is-free",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "sh.value(c).is_empty() && !sh.spill.contains_key(&c)",
+   "new": "sh.value(c).is_empty()",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "hidden-rows-too",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": " || skip.contains(n) || !unformatted(line)",
-   "new": " || !unformatted(line)",
+   "name": "one-empty-cell-totals-itself",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let last_row_blank = sel.end.row > sel.start.row && (",
+   "new": "let last_row_blank = (",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
-   ]
-  },
-  {
-   "name": "empty-records-left",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "*line == gridcraft_model::LineInfo::default()\n",
-   "new": "false\n",
-   "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
-   ]
-  },
-  {
-   "name": "width-lost",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "                    line.style = None;\n                    *line == gridcraft_model::LineInfo::default()\n",
-   "new": "                    line.style = None;\n                    true\n",
-   "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
-   ]
-  },
-  {
-   "name": "every-line",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "sh.cols.retain(|n, line| !(whole.start.col..=whole.end.col).contains(n) || !unformatted(line));",
-   "new": "sh.cols.retain(|_, line| !unformatted(line));",
-   "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
-   ]
-  },
-  {
-   "name": "permission-is-enough",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
-   "new": "if matches!(what, \"all\" | \"formats\") && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
-   "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   }
  ],
- "sha": "d1b5b4bfccc8b84619121a433845d929352555ae",
- "name": "clear-lines"
+ "sha": "9b6b94b56c8401757f2f6516ac5874e031eb9381",
+ "name": "sum-lines"
 }
