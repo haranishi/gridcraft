@@ -43,136 +43,172 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "clearing_whole_rows"
+  "a_range_that_is_not_text"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "            if matches!(what, \"all\" | \"formats\") {\n                clear_line_formats(",
-   "new": "            if false {\n                clear_line_formats(",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Err(bad(key, format!(\"must be text such as",
+   "new": "            if true {\n                return Ok(None);\n            }\n            Err(bad(key, format!(\"must be text such as",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "formats-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "            if matches!(what, \"all\" | \"formats\") {\n                clear_line_formats(",
-   "new": "            if what == \"formats\" {\n                clear_line_formats(",
+   "name": "range-not-checked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "str_param(p, \"range\").or(ref_param(p, \"cell\")?)",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "permission-ignored",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        if !protection.format_cells {\n            return Ok(());\n        }\n",
-   "new": "        let _ = protection;\n",
+   "name": "cell-not-checked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "ref_param(p, \"range\")?.or(str_param(p, \"cell\"))",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "locks-cleared-too",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n",
-   "new": "        line.style = None;\n",
+   "name": "insert-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let r = match ref_param(p, key)?.or(",
+   "new": "let r = match str_param(p, key).or(",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "protected-sheet-stays-as-it-is",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        if !protection.format_cells {\n",
-   "new": "        if !protection.format_cells || !plain.contains_key(&StyleId::DEFAULT) {\n",
+   "name": "delete-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "} else if let Some(t) = ref_param(p, key)?.or(",
+   "new": "} else if let Some(t) = str_param(p, key).or(",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "looks-stay-with-the-lock",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "Style { protection: st.protection, ..normal.clone() }",
-   "new": "Style { protection: st.protection, ..st.clone() }",
+   "name": "sizes-not-checked",
+   "file": "crates/engine/src/cmd/format/sizes.rs",
+   "old": "crate::cmd::ref_param(p, key)?",
+   "new": "crate::cmd::str_param(p, key)",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "    if range.is_full_rows() {\n        sh.rows.retain(",
-   "new": "    if range.is_full_rows() && sh.rows.is_empty() {\n        sh.rows.retain(",
+   "name": "group-not-checked",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "crate::cmd::ref_param(p, key)?",
+   "new": "str_param(p, key)",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "    if range.is_full_cols() {\n        sh.cols.retain(",
-   "new": "    if range.is_full_cols() && sh.cols.is_empty() {\n        sh.cols.retain(",
+   "name": "group-unreadable-text",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "crate::cmd::ref_param(p, key)?.map(|t| parse_lines(t).ok_or_else(|| bad(key, format!(\"not a range: {t}\")))).transpose()",
+   "new": "Ok(crate::cmd::ref_param(p, key)?.and_then(parse_lines))",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "all-is-columns",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "    if range.is_full_rows() {\n        sh.rows.retain(",
-   "new": "    if range.is_full_rows() && !range.is_full_cols() {\n        sh.rows.retain(",
+   "name": "totals-not-checked",
+   "file": "crates/engine/src/cmd/quick_analysis.rs",
+   "old": "match crate::cmd::ref_param(p, \"range\")? {",
+   "new": "match str_param(p, \"range\") {",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "hidden-rows-too",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": " || skip.contains(n) || !unformatted(line)",
-   "new": " || !unformatted(line)",
+   "name": "advanced-filter-not-checked",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "match crate::cmd::ref_param(p, \"range\")? {",
+   "new": "match str_param(p, \"range\") {",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "empty-records-left",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        *line == LineInfo::default()\n",
-   "new": "        false\n",
+   "name": "pivot-not-checked",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "let given = [crate::cmd::ref_param(p, \"source\")?, ",
+   "new": "let given = [str_param(p, \"source\"), ",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "width-lost",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n        *line == LineInfo::default()\n",
-   "new": "        line.style = line.style.and_then(|id| plain.get(&id).copied());\n        true\n",
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
+   "new": "        None => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "every-line",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        sh.cols.retain(|n, line| !(range.start.col..=range.end.col).contains(n) || !unformatted(line));\n",
-   "new": "        sh.cols.retain(|_, line| !unformatted(line));\n",
+   "name": "selection-not-checked",
+   "file": "crates/engine/src/cmd/edit/selection.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "crate::cmd::str_param(p, \"range\").or_else(|| crate::cmd::str_param(p, \"cell\"))",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "default-of-the-app",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "Style { protection: st.protection, ..normal.clone() }",
-   "new": "Style { protection: st.protection, ..{ let _ = &normal; Style::default() } }",
+   "name": "fill-source-not-checked",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "crate::cmd::ref_param(p, \"source\")?",
+   "new": "str_param(p, \"source\")",
    "expect": [
-    "clearing_whole_rows_and_columns_clears_their_format"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "fill-source-unreadable-text",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "Some(t) => RangeRef::parse(t).ok_or_else(|| bad(\"source\", format!(\"not a range: {t}\")))?,",
+   "new": "Some(t) => RangeRef::parse(t).map_or_else(|| target_range(s, p), Ok)?,",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "recommended-pivot-not-checked",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "crate::cmd::ref_param(p, \"source\")?.or(crate::cmd::ref_param(p, \"range\")?).filter",
+   "new": "str_param(p, \"source\").or_else(|| str_param(p, \"range\")).filter",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "cols-unread-beside-rows",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "    let (rows, cols) = (lines(\"rows\")?, lines(\"cols\")?);\n",
+   "new": "    let (rows, cols) = (lines(\"rows\")?, lines(\"cols\").unwrap_or(None));\n",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "null-rows-on-another-sheet",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "    let given = |key: &str| crate::cmd::ref_param(p, key).map(|lines| lines.is_some());\n",
+   "new": "    let given = |key: &str| crate::cmd::ref_param(p, key).map(|_| p.get(key).is_some());\n",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   }
  ],
- "sha": "d69925e439f308f3e187727c1b1509d444fd9d5f",
- "name": "clear-lines"
+ "sha": "4d5f933b5b44a685dd4ac34fec9ee9d3dae10273",
+ "name": "line-params"
 }
