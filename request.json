@@ -43,93 +43,119 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "pivot"
+  "sparklines"
  ],
  "breaks": [
   {
-   "name": "cells-shift-without-it",
+   "name": "original-cut",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "    place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n",
+   "new": "    if false {\n        place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n    }\n",
+   "expect": [
+    "sparklines_go_with_their_cells",
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "original-delete-cells",
    "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    super::pivot::shift_reports(sh, e);\n",
-   "new": "",
+   "old": "        None => false,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
+   "new": "        None => true,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "cut-moves-without-it",
+   "name": "copied-not-moved",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
-   "new": "",
+   "old": "for (sheet, range) in [(from, src), (to, block)] {",
+   "new": "for (sheet, range) in [(to, block)] {",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "other-sheet-without-it",
+   "name": "lands-on-top",
    "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
+   "old": "for (sheet, range) in [(from, src), (to, block)] {",
+   "new": "for (sheet, range) in [(from, src)] {",
+   "expect": [
+    "sparklines_go_with_their_cells"
+   ]
+  },
+  {
+   "name": "sheet-not-named",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        sparklines.iter_mut().map(|sp| &mut sp.source).for_each(name);\n",
    "new": "",
    "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "part-of-a-report-counts",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": ".filter(|to| (to.height(), to.width()) == (from.height(), from.width()))",
+   "name": "groups-mixed",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": ".for_each(|g| g.id += free);",
+   "new": ".for_each(|g| g.id += free.min(0));",
+   "expect": [
+    "sparklines_go_with_their_cells"
+   ]
+  },
+  {
+   "name": "locked-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            let _ = cx.require_cell_editable(sheet, sp.cell);\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "locked-source-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            if range == block {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "locked-destination-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            if range == src {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "locked-cell-loses-it",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        if to != Some(cell) {\n            cx.require_cell_editable(sheet, sp.cell)?;\n        }\n",
    "new": "",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "shifting_cells_loses_no_sparkline"
    ]
   },
   {
-   "name": "anchor-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.anchor = shift(pt.anchor);\n",
-   "new": "",
+   "name": "pushed-off-the-sheet",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "if to.is_none() && matches!(e, Edit::InsertCells { .. }) {",
+   "new": "if false && to.is_none() {",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+    "shifting_cells_loses_no_sparkline"
    ]
   },
   {
-   "name": "area-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.last_range = pt.last_range.map(|r| RangeRef::new(shift(r.start), shift(r.end)));\n",
-   "new": "",
+   "name": "moved-ones-are-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        if to != Some(cell) {",
+   "new": "        if to.is_none() {",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "source-of-the-old-sheet",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "pt.source = pv::range_text(&sh.name, range);",
-   "new": "let _ = pv::range_text(&sh.name, range);",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "name-taken-there",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "            pt.name = next_pivot_name(wb);\n",
-   "new": "            let _ = next_pivot_name(wb);\n",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "chart-link-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
-   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+    "shifting_cells_loses_no_sparkline"
    ]
   }
  ],
- "sha": "a802bbf514c88d8b6dc8ca9333b385a2aa368e63",
- "name": "pivot-move"
+ "sha": "0109438e8054854cf09452b83c2d36c9ae781ba1",
+ "name": "spark-move"
 }
