@@ -768,6 +768,19 @@ impl Session {
             step.after = after.clone();
         }
     }
+    /// Makes the active document's workbook stand for `before`, which it only recalculated: a saved
+    /// document stays saved, and neither the running command nor an open group gets an undo step.
+    pub(crate) fn keep_as_recalculation(&mut self, before: &Arc<Workbook>) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        if Arc::ptr_eq(&d.wb, before) {
+            return;
+        }
+        if Arc::ptr_eq(&d.saved, before) {
+            d.saved = d.wb.clone();
+        }
+        d.revision += 1;
+        Self::rebind_region_snapshots(&mut self.groups, &mut self.group_step, &mut self.region_frames, d.uid, before, &d.wb);
+    }
     /// Rebind only aliases of the command's pre-region workbook in its rollback snapshots.
     /// Snapshots of different content retain their identity and undo/redo save points.
     fn rebind_command_snapshots(
