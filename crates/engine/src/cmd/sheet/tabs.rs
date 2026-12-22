@@ -95,17 +95,22 @@ pub(super) fn rename_sheet(s: &mut Session, p: &Json) -> Result<Json> {
             }
             let Some(sh) = cx.wb.sheet_mut(si) else { continue };
             for ch in sh.charts.iter_mut() {
-                if let Some((sheet, pivot)) = ch.pivot.as_deref().and_then(crate::pivot::parse_chart_link)
-                    && sheet.eq_ignore_ascii_case(&old)
-                {
-                    ch.pivot = Some(crate::pivot::chart_link(&name, &pivot));
-                }
+                relink_pivot_chart(ch, &old, &name);
             }
         }
         crate::cmd::edit::rewrite_python_refs(&mut cx.wb, &|_, e| gridcraft_formula::adjust::rename_sheet(e, &old, &name))?;
         cx.structural = true;
         Ok(Json::Null)
     })
+}
+
+/// Links a PivotChart whose PivotTable is on the sheet `from` to the one of the same name on `to`.
+fn relink_pivot_chart(ch: &mut gridcraft_model::Chart, from: &str, to: &str) {
+    if let Some((sheet, pivot)) = ch.pivot.as_deref().and_then(crate::pivot::parse_chart_link)
+        && sheet.eq_ignore_ascii_case(from)
+    {
+        ch.pivot = Some(crate::pivot::chart_link(to, &pivot));
+    }
 }
 
 pub(super) fn move_sheet(s: &mut Session, p: &Json) -> Result<Json> {
@@ -154,6 +159,11 @@ pub(super) fn move_sheet(s: &mut Session, p: &Json) -> Result<Json> {
                 }
                 if let Some(t) = ch.source.as_mut() {
                     fix(t);
+                }
+                // The PivotTables the sheet holds are on the copy too, each with its PivotCharts. One
+                // that is only kept as file content isn't.
+                if sh.pivots.iter().any(|pv| ch.pivot.as_deref().is_some_and(|l| crate::pivot::links_to(l, &base, &pv.name))) {
+                    relink_pivot_chart(ch, &base, &copy);
                 }
             }
             let tables = crate::cmd::insert::table::own_copied_tables(&cx.wb, i, &mut sh);
