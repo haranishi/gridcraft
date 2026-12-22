@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -27,53 +27,100 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "chart"
+  "gridcraft-functions",
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/insert/chart.rs",
-   "old": "    std::iter::once(active)\n        .chain((0..wb.sheets.len()).filter(|&i| i != active))\n",
-   "new": "    std::iter::once(active)\n",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - m)",
    "expect": [
-    "a_chart_is_found_by_its_id_from_another_sheet"
+    "a_common_offset_does_not_change_deviations",
+    "equal_values_have_no_spread",
+    "variance_ignores_a_common_offset",
+    "groupby_variance_ignores_a_common_offset"
    ]
   },
   {
-   "name": "sheet-order-only",
-   "file": "crates/engine/src/cmd/insert/chart.rs",
-   "old": "    std::iter::once(active)\n        .chain((0..wb.sheets.len()).filter(|&i| i != active))\n",
-   "new": "    (0..wb.sheets.len())\n",
+   "name": "rest-into-mean",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - (m + error))",
    "expect": [
-    "a_chart_is_found_by_its_id_from_another_sheet"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "no-id-means-any-sheet",
-   "file": "crates/engine/src/cmd/insert/chart.rs",
-   "old": "        let last = wb.sheet(active).ok_or(EngineError::NoDocument)?.charts.len().checked_sub(1);\n        return last.map(|i| (active, i)).ok_or_else(|| bad(\"chart\", \"no chart on this sheet\"));\n",
-   "new": "        let last = (0..wb.sheets.len()).find_map(|i| Some((i, wb.sheet(i)?.charts.len().checked_sub(1)?)));\n        return last.ok_or_else(|| bad(\"chart\", \"no chart on this sheet\"));\n",
+   "name": "no-overflow-guard",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "if error.is_finite() { error } else { 0.0 }",
+   "new": "error",
    "expect": [
-    "a_chart_is_found_by_its_id_from_another_sheet"
+    "slope_survives_deviations_whose_sum_overflows"
+   ]
+  },
+  {
+   "name": "pairs-one-pass-y",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "zip(deviations(y, my))",
+   "new": "zip(y.iter().map(|v| v - my))",
+   "expect": [
+    "a_common_offset_does_not_change_deviations"
+   ]
+  },
+  {
+   "name": "forecast-subtraction-loss-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "let lost = (x - (run - back)) - (mx + back) - mean_error(&xs, mx);",
+   "new": "let lost = 0.0 * back - mean_error(&xs, mx);",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  },
+  {
+   "name": "forecast-mean-error-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": " - mean_error(&xs, mx);",
+   "new": " - 0.0 * mean_error(&xs, mx);",
+   "expect": [
+    "a_common_offset_does_not_change_deviations"
+   ]
+  },
+  {
+   "name": "forecast-distance-by-value",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "num_val(my + slope * run + slope * lost + level)",
+   "new": "num_val(my + slope * (xs.iter().map(|v| x - v).sum::<f64>() / xs.len() as f64) + 0.0 * lost + level)",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  },
+  {
+   "name": "forecast-response-mean-error-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": " + slope * lost + level)",
+   "new": " + slope * lost + 0.0 * level)",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  },
+  {
+   "name": "forecast-level-line-overflows",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "if slope == 0.0 {\n        // The distance",
+   "new": "if slope == 0.0 && xs.is_empty() {\n        // The distance",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
    ]
   }
  ],
- "sha": "474574a11d7940bb8769a92616eb7afb5a2a5ac5",
- "name": "chart-by-id"
+ "sha": "b6ad120ce9cf436e5704bf91a53f8e434ca03a0f",
+ "name": "centred-dev"
 }
