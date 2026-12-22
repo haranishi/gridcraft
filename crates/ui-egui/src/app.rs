@@ -284,6 +284,10 @@ impl SheetApp {
         macro_ui::forget_closed_editor(self);
         macro_ui::question_box(self, &ctx);
         if !had_message {
+            // The Enter that pressed a button isn't also the answer to the message it brought up.
+            if self.message.is_some() {
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            }
             widgets::message_box(self, &ctx);
         }
         widgets::toast(self, &ctx);
