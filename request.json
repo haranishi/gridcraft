@@ -1,26 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
-   "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -48,106 +40,94 @@
  ],
  "test": [
   "test",
-  "--no-fail-fast",
   "-p",
-  "gridcraft-xlsx",
-  "-p",
-  "gridcraft-ui-egui",
-  "--",
-  "an_icon_"
+  "gridcraft-engine",
+  "--lib",
+  "a_range_on_another_sheet"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if false {",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !same {\n",
+   "new": "        if !same && false {\n",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "every-rectangle-is-marked",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if prst == \"rect\" {",
-   "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
-   ]
-  },
-  {
-   "name": "changed-text-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "icon_name(obj) == Some(text.as_str())",
-   "new": "icon_name(obj).is_some()",
-   "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
-   ]
-  },
-  {
-   "name": "changed-outline-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "if rectangle && runs_only && icon_name",
-   "new": "if runs_only && icon_name",
-   "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
-   ]
-  },
-  {
-   "name": "own-outline-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": " && sp.child(\"custGeom\").is_none()",
+   "name": "number-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::Number(n)) => n.as_u64() == named.map(|i| i as u64),\n",
    "new": "",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "line-break-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "if rectangle && runs_only && icon_name",
-   "new": "if rectangle && (runs_only || true) && icon_name",
+   "name": "name-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,\n",
+   "new": "",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "one-run-only",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let runs_only = tb.is_none_or(|tb| ",
-   "new": "let runs_only = tb.is_none_or(|tb| tb.kids(\"p\").all(|p| p.kids(\"r\").count() == 1) && ",
+   "name": "cell-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "[\"range\", \"cell\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
+   "new": "[\"range\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "name-hidden-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    label = false;\n                } else {\n                    // No artwork",
-   "new": "                } else {\n                    // No artwork",
+   "name": "compared-as-text",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,",
+   "new": "            Some(Json::String(n)) => *n == name,",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "nothing-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                }\n            }\n            ShapeKind::Equation",
-   "new": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                    label = false;\n                }\n            }\n            ShapeKind::Equation",
+   "name": "unknown-prefix-accepted",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !same {\n",
+   "new": "        if !same && named.is_some() {\n",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "no-rectangle-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n                    p.rect_filled(r, 0.0, fill);\n",
-   "new": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n",
+   "name": "null-is-a-sheet",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            _ => true,\n        };\n        if !same",
+   "new": "            _ => p.get(\"sheet\").is_none(),\n        };\n        if !same",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
+   ]
+  },
+  {
+   "name": "null-is-a-range",
+   "file": "crates/engine/src/cmd/data.rs",
+   "old": "p.get(\"range\").is_none_or(Json::is_null)",
+   "new": "p.get(\"range\").is_none()",
+   "expect": [
+    "a_range_on_another_sheet_than_the_named_one_is_refused"
+   ]
+  },
+  {
+   "name": "null-is-a-range-to-sort",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "p.get(\"range\").is_none_or(Json::is_null)",
+   "new": "p.get(\"range\").is_none()",
+   "expect": [
+    "a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   }
  ],
- "sha": "24d23616bca9e77f0ab7cad1edad7c1c13481ea7",
- "name": "icon-save"
+ "sha": "ec5560c2af4691cad4ead878f12470a4402d600b",
+ "name": "sheet-agree"
 }
