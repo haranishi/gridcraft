@@ -5,12 +5,20 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-xlsx"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-xlsx",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -42,41 +50,61 @@
   "test",
   "-p",
   "gridcraft-engine",
+  "-p",
+  "gridcraft-xlsx",
   "--lib",
   "--",
-  "a_cut_is_not_pasted",
-  "array",
-  "cut_"
+  "pivot"
  ],
  "breaks": [
   {
-   "name": "no-check",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::check_arrays(cx.before, &cx.wb)?;",
+   "name": "anchor-stays-on-the-first-row",
+   "file": "crates/engine/src/pivot.rs",
+   "old": "        p.anchor.row = origin.row + k;\n",
    "new": "",
    "expect": [
-    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+    "cmd::pivot::tests::a_refresh_keeps_the_cells_above_a_report_with_filters",
+    "cmd::pivot::tests::filters_added_to_a_report_in_the_first_row_push_its_body_down"
    ]
   },
   {
-   "name": "references-first-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "                anchor != c\n                    &&",
-   "new": "                anchor == c\n                    &&",
+   "name": "report-starts-at-its-body",
+   "file": "crates/engine/src/pivot.rs",
+   "old": "checked_sub(k).unwrap_or(first)",
+   "new": "checked_sub(k).unwrap_or(pt.anchor.row)",
    "expect": [
-    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+    "cmd::pivot::tests::filters_added_to_a_report_in_the_first_row_push_its_body_down"
    ]
   },
   {
-   "name": "redo-is-lost",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            d.redo = before.2;\n",
-   "new": "",
+   "name": "one-row-per-filter",
+   "file": "crates/xlsx/src/pivot/read.rs",
+   "old": "filter_rows.min(pages.len() as u32) + 1",
+   "new": "pages.len() as u32 + 1",
    "expect": [
-    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+    "tests::pivot_tests::a_report_starts_at_its_filters"
+   ]
+  },
+  {
+   "name": "area-reaches-the-first-row",
+   "file": "crates/xlsx/src/pivot/read.rs",
+   "old": "checked_sub(above).unwrap_or(loc.start.row)",
+   "new": "saturating_sub(above)",
+   "expect": [
+    "tests::pivot_tests::a_report_starts_at_its_filters",
+    "cmd::pivot::tests::a_refresh_keeps_the_cells_above_a_report_with_filters"
+   ]
+  },
+  {
+   "name": "filters-not-counted",
+   "file": "crates/xlsx/src/pivot/read.rs",
+   "old": "filter_rows.min(pages.len() as u32) + 1",
+   "new": "0",
+   "expect": [
+    "tests::pivot_tests::a_report_starts_at_its_filters"
    ]
   }
  ],
- "sha": "337efbf4c7673caf36f637ad3c1479450610626c",
- "name": "move-array"
+ "sha": "797aa81a259d210675492962ea319d72f3ffce3c",
+ "name": "pivot-anchor"
 }
