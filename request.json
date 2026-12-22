@@ -1,34 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "xlsx",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-model",
-   "-p",
    "gridcraft-xlsx",
-   "-p",
-   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -43,54 +27,63 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
+  "gridcraft-xlsx",
   "--lib",
   "--",
-  "lost_signatures"
+  "pivot_tables"
  ],
  "breaks": [
   {
-   "name": "loss-not-told",
-   "file": "crates/ui-egui/src/app/files.rs",
-   "old": "                text.push_str(lost);\n",
-   "new": "",
+   "name": "not-kept",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "        if !written.contains(&false) {\n",
+   "new": "        if written.len() < 9 {\n",
    "expect": [
-    "app::files::tests::lost_signatures_are_told_beside_the_kept_macros"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "only-the-first",
-   "file": "crates/ui-egui/src/app/files.rs",
-   "old": "lost.into_iter().take(4)",
-   "new": "lost.into_iter().take(1)",
+   "name": "too-large-counts-as-there",
+   "file": "crates/xlsx/src/pivot/write.rs",
+   "old": "    source(wb, pt, pivot_sheet).is_some()\n",
+   "new": "    resolve_source(wb, &pt.source, pivot_sheet, 0).is_some()\n",
    "expect": [
-    "app::files::tests::lost_signatures_are_told_beside_the_kept_macros"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "read-as-dropped-macros",
-   "file": "crates/ui-egui/src/app/files.rs",
-   "old": "let dropped = vba.iter().any(|m| m.contains(\"dropped\"));",
-   "new": "let dropped = vba.iter().chain(&lost).any(|m| m.contains(\"dropped\"));",
+   "name": "not-told",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "            parts.source.tell(cx, &pt.name, name);\n",
+   "new": "            let _ = pt;\n",
    "expect": [
-    "app::files::tests::lost_signatures_are_told_beside_the_kept_macros"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+   ]
+  },
+  {
+   "name": "kept-and-modelled",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "        sheet.pivots.retain(|_| written.next() == Some(true));\n",
+   "new": "        let _ = written.next();\n",
+   "expect": [
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
+   ]
+  },
+  {
+   "name": "names-not-read-yet",
+   "file": "crates/xlsx/src/read.rs",
+   "old": "    wb.names_mut().extend(defined);\n    // Every table and name that a PivotTable can get its data from has been read.\n    for (si, part, tables) in pivot_parts {\n        kept.pivots_without_source(&mut cx, &mut wb, si, &part, tables);\n    }\n",
+   "new": "    for (si, part, tables) in pivot_parts {\n        kept.pivots_without_source(&mut cx, &mut wb, si, &part, tables);\n    }\n    wb.names_mut().extend(defined);\n",
+   "expect": [
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   }
  ],
- "sha": "f770b5e6d7370601111bd71632ad2d875357ab10",
- "name": "vba-signature"
+ "sha": "220d493eee43e902c60219fbd6bfd67ac5aa0a12",
+ "name": "pivot-kept"
 }
