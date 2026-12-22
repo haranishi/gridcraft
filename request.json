@@ -38,89 +38,93 @@
  "breaks": [
   {
    "name": "original",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - error)",
-   "new": "v - m)",
+   "edits": [
+    {
+     "file": "crates/functions/src/criteria.rs",
+     "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
+     "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),"
+    },
+    {
+     "file": "crates/functions/src/criteria.rs",
+     "old": "(Some(l), None) => l,",
+     "new": "(Some(l), _) => l,"
+    },
+    {
+     "file": "crates/functions/src/criteria.rs",
+     "old": "pattern: rest.contains(['*', '?'])",
+     "new": "pattern: true"
+    },
+    {
+     "file": "crates/functions/src/database.rs",
+     "old": "return format!(\"{}*\", s.replace('~', \"~~\"));",
+     "new": "return format!(\"{s}*\");"
+    },
+    {
+     "file": "crates/functions/src/database.rs",
+     "old": "let s = if escapes(s) {",
+     "new": "let s = if s.is_empty() {"
+    }
+   ],
    "expect": [
-    "a_common_offset_does_not_change_deviations",
-    "equal_values_have_no_spread",
-    "variance_ignores_a_common_offset",
-    "groupby_variance_ignores_a_common_offset"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "database::tests::criteria_with_tildes",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "rest-into-mean",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - error)",
-   "new": "v - (m + error))",
+   "name": "trailing-tilde-literal",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
+   "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "no-overflow-guard",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "if error.is_finite() { error } else { 0.0 }",
-   "new": "error",
+   "name": "dotted-i-folds",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "(Some(l), None) => l,",
+   "new": "(Some(l), _) => l,",
    "expect": [
-    "slope_survives_deviations_whose_sum_overflows"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "pairs-one-pass-y",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "zip(deviations(y, my))",
-   "new": "zip(y.iter().map(|v| v - my))",
+   "name": "tilde-makes-a-pattern",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "rest.contains(['*', '?'])",
+   "new": "rest.contains(['*', '?', '~'])",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "criteria_with_tildes_and_dotted_capital_i"
    ]
   },
   {
-   "name": "forecast-subtraction-loss-dropped",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": "let lost = (x - (run - back)) - (mx + back) - mean_error(&xs, mx);",
-   "new": "let lost = 0.0 * back - mean_error(&xs, mx);",
+   "name": "database-tilde-escapes-the-star",
+   "file": "crates/functions/src/database.rs",
+   "old": "let s = if escapes(s) {",
+   "new": "let s = if s.is_empty() {",
    "expect": [
-    "forecast_takes_a_point_far_from_the_data"
+    "database::tests::criteria_with_tildes"
    ]
   },
   {
-   "name": "forecast-mean-error-dropped",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": " - mean_error(&xs, mx);",
-   "new": " - 0.0 * mean_error(&xs, mx);",
+   "name": "escaped-star-taken-for-a-wildcard",
+   "file": "crates/functions/src/database.rs",
+   "old": "s.strip_suffix('*').is_some_and(|before| !escapes(before))",
+   "new": "s.ends_with('*')",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
-   ]
-  },
-  {
-   "name": "forecast-distance-by-value",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": "num_val(my + slope * run + slope * lost + level)",
-   "new": "num_val(my + slope * (xs.iter().map(|v| x - v).sum::<f64>() / xs.len() as f64) + 0.0 * lost + level)",
-   "expect": [
-    "forecast_takes_a_point_far_from_the_data"
-   ]
-  },
-  {
-   "name": "forecast-response-mean-error-dropped",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": " + slope * lost + level)",
-   "new": " + slope * lost + 0.0 * level)",
-   "expect": [
-    "forecast_takes_a_point_far_from_the_data"
-   ]
-  },
-  {
-   "name": "forecast-level-line-overflows",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": "if slope == 0.0 {\n        // The distance",
-   "new": "if slope == 0.0 && xs.is_empty() {\n        // The distance",
-   "expect": [
-    "forecast_takes_a_point_far_from_the_data"
+    "database::tests::criteria_with_tildes"
    ]
   }
  ],
- "sha": "b6ad120ce9cf436e5704bf91a53f8e434ca03a0f",
- "name": "centred-dev"
+ "sha": "e4604e92aca9012db4ee00c40a9b959982c7fb42",
+ "name": "wildcard-tilde"
 }
