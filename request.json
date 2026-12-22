@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,63 +41,49 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
+  "gridcraft-engine",
   "--lib",
-  "control::tests"
+  "personal_information"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/ui-egui/src/control.rs",
-     "old": "                (\"ui.message.dismiss\", \"Dismiss Message\", \"\"),\n                (\"ui.notice\", \"Notice Bar\", \"{} → {text, kind: warning|info, action: [button label, dialog id]|null}, or null when no notice shows\"),\n                (\"ui.notice.dismiss\", \"Dismiss Notice\", \"\"),\n                (\n                    \"ui.quickAnalysis\",\n                    \"Quick Analysis\",\n                    \"{open?: bool} (toggles without it) → {open}; needs one selected block of at least two cells to open\",\n                ),\n",
-     "new": ""
-    },
-    {
-     "file": "crates/ui-egui/src/control.rs",
-     "old": "                (\"help.checkForUpdates\", \"Check for Updates…\", \"{} (alias of app.checkForUpdates)\"),\n",
-     "new": ""
-    },
-    {
-     "file": "crates/ui-egui/src/control.rs",
-     "old": "\"Ribbon Tab\", ribbon_tab_params.as_str()",
-     "new": "\"Ribbon Tab\", ribbon_tab_params.get(..0).unwrap_or(\"\")"
-    }
-   ],
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "            \"file.removePersonalInformation\",\n            \"Remove",
+   "new": "            \"file.notThere\",\n            \"Remove",
    "expect": [
-    "notice_message_and_quick_analysis_commands_are_listed_and_run",
-    "documented_ui_parameters_take_effect"
+    "remove_personal_information_is_set_toggled_and_undone",
+    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
    ]
   },
   {
-   "name": "key-the-command-ignores",
-   "file": "crates/ui-egui/src/control.rs",
-   "old": "\"{on?: bool} (toggles without it) → {on}; the theme",
-   "new": "\"{dark?: bool} (toggles without it) → {on}; the theme",
+   "name": "always-toggles",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "*slot = bool_param(p, \"on\").unwrap_or(!*slot);",
+   "new": "*slot = !*slot;",
    "expect": [
-    "documented_ui_parameters_take_effect"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   },
   {
-   "name": "value-the-command-refuses",
-   "file": "crates/ui-egui/src/control.rs",
-   "old": "\\\"light\\\"|\\\"dark\\\"}",
-   "new": "\\\"light\\\"|\\\"auto\\\"}",
+   "name": "wrong-type-toggles",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "!v.is_null() && !v.is_boolean()",
+   "new": "false && !v.is_null() && !v.is_boolean()",
    "expect": [
-    "documented_ui_parameters_take_effect"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   },
   {
-   "name": "dialog-id-that-opens-nothing",
-   "file": "crates/ui-egui/src/control.rs",
-   "old": "{name: \\\"goalSeek\\\"",
-   "new": "{name: \\\"goalseek\\\"",
+   "name": "clears-the-open-workbook",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "        Ok(json!({\"on\": *slot}))\n",
+   "new": "        let on = *slot;\n        cx.wb.props.author.clear();\n        Ok(json!({\"on\": on}))\n",
    "expect": [
-    "documented_ui_parameters_take_effect"
+    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
    ]
   }
  ],
- "sha": "d9f46466438b3e790980274cc6db950d812bda68",
- "name": "ui-commands"
+ "sha": "f92a9b8b4aaa18819d36f8a531447c2da5947245",
+ "name": "privacy-cmd"
 }
