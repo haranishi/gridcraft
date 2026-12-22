@@ -125,7 +125,7 @@ fn selection_totals(sh: &gridcraft_model::sheet::Sheet, sel: RangeRef, func: &st
     // past it: to the right of a single row, below each column of anything taller. Columns
     // past the sheet's data get no total (a whole-row selection doesn't write 16,384
     // formulas), nor do rows past it, and all totals are one edit (one undo step).
-    let Some(used) = sh.cells.used_range() else { return Ok(None) };
+    let Some(used) = sh.used_range() else { return Ok(None) };
     if sel.start.row == sel.end.row { single_row_totals(sh, sel, used, func).map(Some) } else { block_totals(sh, sel, used, func).map(Some) }
 }
 
@@ -142,7 +142,11 @@ fn single_row_totals(sh: &gridcraft_model::sheet::Sheet, sel: RangeRef, used: Ra
 }
 
 /// A block of rows: each column's total below it, and each row's total in an empty last column.
-fn block_totals(sh: &gridcraft_model::sheet::Sheet, sel: RangeRef, used: RangeRef, func: &str) -> Result<Vec<(CellRef, String)>> {
+fn block_totals(sh: &gridcraft_model::sheet::Sheet, mut sel: RangeRef, used: RangeRef, func: &str) -> Result<Vec<(CellRef, String)>> {
+    // Whole columns end with the data, as a whole row does: not down in the sheet's last row.
+    if sel.is_full_cols() {
+        sel.end.row = used.end.row;
+    }
     let mut writes: Vec<(CellRef, String)> = Vec::new();
     let last_col = used.end.col.min(sel.end.col);
     // An empty last column takes each row's total; rows past the data get none.
