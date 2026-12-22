@@ -1,34 +1,18 @@
 {
- "group": "engine",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-formula"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-calc"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-engine"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-formula",
-   "-p",
-   "gridcraft-calc",
-   "-p",
-   "gridcraft-engine",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -43,114 +27,79 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
-  "--no-fail-fast",
   "-p",
-  "gridcraft-formula",
-  "-p",
-  "gridcraft-calc",
-  "-p",
-  "gridcraft-engine",
-  "--",
-  "unquoted",
-  "stacking_a_span"
+  "gridcraft-functions",
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
    "edits": [
     {
-     "file": "crates/formula/src/lexer.rs",
-     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "&key_order(rf.cols, &sort, flat)",
+     "new": "&key_order(rf.cols, sort.get(..1).unwrap_or_default(), true)"
     },
     {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
-   "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
-   ]
-  },
-  {
-   "name": "name-read-but-span-joined-to-a-row",
-   "edits": [
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "before: total < 0, by_value, flat }",
+     "new": "before: total < 0, by_value, flat: true }"
+    },
     {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
+     "file": "crates/functions/src/dynamic.rs",
+     "old": "        1 => true,\n        _ => return Err(CellError::Value),",
+     "new": "        1 => true,\n        _ => false,"
     }
    ],
    "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+    "groupby_sorts_within_groups",
+    "groupby_sort_by_value_orders_groups_by_their_total",
+    "groupby_sorts_three_key_levels",
+    "groupby_rejects_bad_sort_lists_and_relationships"
    ]
   },
   {
-   "name": "a-space-in-a-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-   "new": "!c.is_ascii() && !c.is_control()",
+   "name": "groups-in-key-order",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "Some((&x, &y)) => by(group_value(x), group_value(y)).then(x.cmp(&y)),",
+   "new": "Some((&x, &y)) => x.cmp(&y),",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "groupby_sort_by_value_orders_groups_by_their_total",
+    "groupby_sorts_three_key_levels"
    ]
   },
   {
-   "name": "rest-of-an-external-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "if new_name {",
-   "new": "if new_name || starts_sheet_name(other) {",
+   "name": "list-order-moves-the-levels",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "    if !flat {\n        order.sort_by_key",
+   "new": "    if !flat && listed.len() < 2 {\n        order.sort_by_key",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "groupby_sorts_within_groups"
    ]
   },
   {
-   "name": "last-name-of-a-span",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
-   "new": "is_word_char(c)",
+   "name": "value-column-in-a-list",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "(1..=key_cols as u64).contains",
+   "new": "(1..=key_cols as u64 + 1).contains",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "groupby_rejects_bad_sort_lists_and_relationships"
+   ]
+  },
+  {
+   "name": "aggregate-for-only-children",
+   "file": "crates/functions/src/dynamic.rs",
+   "old": "is_some_and(|&n| n > 1)",
+   "new": "is_some_and(|&n| n > 0)",
+   "expect": [
+    "groupby_value_sort_calls_a_lambda_once_per_group"
    ]
   }
  ],
- "sha": "b2a2859d4638d0a3f3fcf00f461d5c34d7a9f758",
- "name": "sheet-name"
+ "sha": "95a143ed9cb0e2441c30f30dabfe2a70a0d39078",
+ "name": "group-sort"
 }
