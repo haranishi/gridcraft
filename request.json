@@ -43,37 +43,100 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "whole_"
+  "clearing_whole_rows"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        let Some(used) = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()) else { return Ok(Json::Null) };\n        if cols {\n            (r.start.row, r.end.row) = (used.start.row, used.end.row);\n        }\n        if rows {\n            (r.start.col, r.end.col) = (used.start.col, used.end.col);\n        }\n    }\n",
-   "new": "        match s.doc()?.wb.sheet(sheet).and_then(|sh| sh.used_range()).and_then(|u| r.intersection(&u)) {\n            Some(u) => r = u,\n            None => return Ok(Json::Null),\n        }\n    }\n",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
+   "new": "if false && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "columns-narrowed-both-ways",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        if rows {\n",
-   "new": "        if rows || cols {\n",
+   "name": "formats-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
+   "new": "if what == \"formats\" && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "rows-narrowed-both-ways",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "        if cols {\n            (r.start.row",
-   "new": "        if rows || cols {\n            (r.start.row",
+   "name": "protected-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
+   "new": "if matches!(what, \"all\" | \"formats\") {",
    "expect": [
-    "whole_rows_and_columns_fill_empty_ones_beside_the_data"
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
+   "new": "                if whole.is_full_rows() && false {\n                    sh.rows.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_cols() {\n                    sh.cols.retain(",
+   "new": "                if whole.is_full_cols() && false {\n                    sh.cols.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "all-is-columns",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
+   "new": "                if whole.is_full_rows() && !whole.is_full_cols() {\n                    sh.rows.retain(",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "hidden-rows-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": " || skip.contains(n) || !unformatted(line)",
+   "new": " || !unformatted(line)",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "empty-records-left",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "*line == gridcraft_model::LineInfo::default()\n",
+   "new": "false\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "width-lost",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                    line.style = None;\n                    *line == gridcraft_model::LineInfo::default()\n",
+   "new": "                    line.style = None;\n                    true\n",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
+   ]
+  },
+  {
+   "name": "every-line",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "sh.cols.retain(|n, line| !(whole.start.col..=whole.end.col).contains(n) || !unformatted(line));",
+   "new": "sh.cols.retain(|_, line| !unformatted(line));",
+   "expect": [
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   }
  ],
- "sha": "4914310e933dbb1c899ceef64679f6a4cd242341",
- "name": "fill-lines"
+ "sha": "28886e163558e725702431af8767945196a67200",
+ "name": "clear-lines"
 }
