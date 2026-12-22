@@ -40,66 +40,82 @@
    "name": "original",
    "edits": [
     {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "&key_order(rf.cols, &sort, flat)",
-     "new": "&key_order(rf.cols, sort.get(..1).unwrap_or_default(), true)"
+     "file": "crates/functions/src/criteria.rs",
+     "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
+     "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),"
     },
     {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "before: total < 0, by_value, flat }",
-     "new": "before: total < 0, by_value, flat: true }"
+     "file": "crates/functions/src/criteria.rs",
+     "old": "(Some(l), None) => l,",
+     "new": "(Some(l), _) => l,"
     },
     {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "        1 => true,\n        _ => return Err(CellError::Value),",
-     "new": "        1 => true,\n        _ => false,"
+     "file": "crates/functions/src/criteria.rs",
+     "old": "pattern: rest.contains(['*', '?'])",
+     "new": "pattern: true"
+    },
+    {
+     "file": "crates/functions/src/database.rs",
+     "old": "return format!(\"{}*\", s.replace('~', \"~~\"));",
+     "new": "return format!(\"{s}*\");"
+    },
+    {
+     "file": "crates/functions/src/database.rs",
+     "old": "if tildes % 2 == 1 {",
+     "new": "if tildes > s.len() {"
     }
    ],
    "expect": [
-    "groupby_sorts_within_groups",
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels",
-    "groupby_rejects_bad_sort_lists_and_relationships"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "database::tests::criteria_with_tildes",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "groups-in-key-order",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "Some((&x, &y)) => by(group_value(x), group_value(y)).then(x.cmp(&y)),",
-   "new": "Some((&x, &y)) => x.cmp(&y),",
+   "name": "trailing-tilde-literal",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
+   "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),",
    "expect": [
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "list-order-moves-the-levels",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "    if !flat {\n        order.sort_by_key",
-   "new": "    if !flat && listed.len() < 2 {\n        order.sort_by_key",
+   "name": "dotted-i-folds",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "(Some(l), None) => l,",
+   "new": "(Some(l), _) => l,",
    "expect": [
-    "groupby_sorts_within_groups"
+    "criteria_with_tildes_and_dotted_capital_i",
+    "lookups_read_tildes_as_escapes",
+    "find_search",
+    "criteria::tests::wildcards"
    ]
   },
   {
-   "name": "value-column-in-a-list",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "(1..=key_cols as u64).contains",
-   "new": "(1..=key_cols as u64 + 1).contains",
+   "name": "tilde-makes-a-pattern",
+   "file": "crates/functions/src/criteria.rs",
+   "old": "rest.contains(['*', '?'])",
+   "new": "rest.contains(['*', '?', '~'])",
    "expect": [
-    "groupby_rejects_bad_sort_lists_and_relationships"
+    "criteria_with_tildes_and_dotted_capital_i"
    ]
   },
   {
-   "name": "aggregate-for-only-children",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "is_some_and(|&n| n > 1)",
-   "new": "is_some_and(|&n| n > 0)",
+   "name": "database-tilde-escapes-the-star",
+   "file": "crates/functions/src/database.rs",
+   "old": "if tildes % 2 == 1 {",
+   "new": "if tildes > s.len() {",
    "expect": [
-    "groupby_value_sort_calls_a_lambda_once_per_group"
+    "database::tests::criteria_with_tildes"
    ]
   }
  ],
- "sha": "5c5963cbd09dcd3081f0df63eea02ef999e1c42a",
- "name": "group-sort"
+ "sha": "9c0a0054fb7c1a9e71c19c83533eb93adc135d19",
+ "name": "wildcard-tilde"
 }
