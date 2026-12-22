@@ -5,28 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-formula"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-calc"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-formula",
-   "-p",
-   "gridcraft-calc",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -56,149 +40,111 @@
  ],
  "test": [
   "test",
-  "--no-fail-fast",
-  "-p",
-  "gridcraft-formula",
-  "-p",
-  "gridcraft-calc",
   "-p",
   "gridcraft-engine",
+  "--lib",
   "--",
-  "unquoted",
-  "stacking_"
+  "cmd::edit::tests",
+  "merging_over_a_spill"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/formula/src/lexer.rs",
-     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
-    },
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if !dest.is_full_rows() && !dest.is_full_cols() {\n                paint",
+   "new": "if false {\n                paint",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+    "the_format_painter_carries_merged_areas",
+    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells",
+    "painted_merges_replace_the_ones_they_meet",
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet",
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list",
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "name-read-but-span-joined-to-a-row",
-   "edits": [
-    {
-     "file": "crates/calc/src/eval/call.rs",
-     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
-     "new": "matches!(spec.name, \"-\")"
-    }
-   ],
+   "name": "sticks-out",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "filter(|m| painted.contains_range(m) && !tables",
+   "new": "filter(|m| !tables",
    "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
-    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells"
    ]
   },
   {
-   "name": "a-space-in-a-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
-   "new": "!c.is_ascii() && !c.is_control()",
+   "name": "into-tables",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": " && !tables.iter().any(|t| t.intersects(m))",
+   "new": "",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
    ]
   },
   {
-   "name": "rest-of-an-external-name",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "if new_name {",
-   "new": "if new_name || starts_sheet_name(other) {",
+   "name": "on-protected-sheets",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": ".filter(|sh| !sh.is_protected())",
+   "new": "",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
    ]
   },
   {
-   "name": "last-name-of-a-span",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-formula",
-    "--lib",
-    "unquoted"
-   ],
-   "file": "crates/formula/src/lexer.rs",
-   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
-   "new": "is_word_char(c)",
+   "name": "old-merges-stay",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "!x.iter().any(|c| covered.contains(&c))",
+   "new": "true",
    "expect": [
-    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+    "painted_merges_replace_the_ones_they_meet",
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "an-error-ends-the-stack",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "if area.range.is_single() { Value::from(Array::scalar(value)) } else { value }",
-   "new": "value",
+   "name": "arrays-not-evaluated",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    super::format::merging_changed(cx, dest_sheet, &[changed]);\n",
+   "new": "",
    "expect": [
-    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet"
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "each-area-counts-as-an-argument",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": "spec.accepts(args.len()) {",
-   "new": "spec.accepts(evaluated.len()) {",
+   "name": "overlaps-repeated",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "m.iter().all(|c| taken.insert(c))",
+   "new": "m.iter().all(|c| taken.insert(c) || !src.contains(CellRef::new(u32::MAX, 0)))",
    "expect": [
-    "stacking_more_sheets_than_a_function_takes_arguments"
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list"
    ]
   },
   {
-   "name": "no-limit-on-arguments",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-calc",
-    "--lib",
-    "stacking_"
-   ],
-   "file": "crates/calc/src/eval/call.rs",
-   "old": " && spec.accepts(args.len()) {",
-   "new": " {",
+   "name": "replaced-merges-not-counted",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "changed = changed.union(m);",
+   "new": "let _ = m;",
    "expect": [
-    "stacking_more_sheets_than_a_function_takes_arguments"
+    "painted_merges_block_and_free_arrays"
+   ]
+  },
+  {
+   "name": "merge-command-without-arrays",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "        merging_changed(cx, sheet, &areas);\n",
+   "new": "",
+   "expect": [
+    "merging_over_a_spill_blocks_it_and_unmerging_unblocks_it"
+   ]
+  },
+  {
+   "name": "damaged-destination-changed",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if !sh.merges.iter().filter_map(|m| m.intersection(&painted)).all(cells(painted.count())) {",
+   "new": "    if !sh.merges.iter().filter_map(|m| m.intersection(&painted)).all(cells(u64::MAX)) {",
+   "expect": [
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list"
    ]
   }
  ],
- "sha": "c2d4e90da5501430dc43dae133433027286cf1e3",
- "name": "sheet-name"
+ "sha": "75b11a51d28d37f2b088923b284e5549587f7837",
+ "name": "painter-merge"
 }
