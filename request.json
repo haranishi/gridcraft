@@ -1,34 +1,26 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-model",
-   "-p",
-   "gridcraft-xlsx",
-   "-p",
    "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -57,142 +49,64 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
+  "gridcraft-engine",
   "--lib",
-  "print_object"
+  "a_text_format_with_a_colour_keeps_entries_as_typed"
  ],
  "breaks": [
   {
-   "name": "original-read",
+   "name": "original",
+   "file": "crates/engine/src/display.rs",
+   "old": "        _ => parsed(code).is_text(),",
+   "new": "        _ => false,",
    "expect": [
-    "objects_left_out_of_printing_stay_left_out_after_a_save",
-    "an_object_prints_unless_the_file_says_otherwise"
-   ],
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "c| !from_craft_el(c).flag(\"fPrintsWithSheet\", true)",
-   "new": "c| from_craft_el(c).flag(\"fPrintsWithSheet\", false) && false"
-  },
-  {
-   "name": "original-write",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let client_data = no_print.then(",
-   "new": "let client_data = (no_print && i > objs.len()).then(",
-   "expect": [
-    "objects_left_out_of_printing_stay_left_out_after_a_save"
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
    ]
   },
   {
-   "name": "original-print",
+   "name": "any-text-section",
+   "file": "crates/engine/src/display.rs",
+   "old": "        _ => parsed(code).is_text(),",
+   "new": "        _ => code.ends_with('@'),",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "paste-html",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "        || crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
+   "new": "        || wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "edit-text",
+   "file": "crates/engine/src/display.rs",
+   "old": "        && !is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
+   "new": "        && wb.styles.get(cell.style).num_fmt.as_str() != \"@\"",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "ui-locale",
+   "file": "crates/ui-egui/src/formula_locale.rs",
+   "old": "is_text_format(wb.styles.get(sh.style_id(cell)).num_fmt.as_str())",
+   "new": "(wb.styles.get(sh.style_id(cell)).num_fmt.as_str() == \"@\" || is_text_format(\"\"))",
    "test": [
     "test",
     "-p",
-    "gridcraft-engine",
+    "gridcraft-ui-egui",
     "--lib",
-    "out_of_printing"
-   ],
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd/print/objects.rs",
-     "old": "im.anchor.no_print || ",
-     "new": ""
-    },
-    {
-     "file": "crates/engine/src/cmd/print/objects.rs",
-     "old": "shp.anchor.no_print || ",
-     "new": ""
-    },
-    {
-     "file": "crates/engine/src/cmd/print/objects.rs",
-     "old": "ch.anchor.no_print || ",
-     "new": ""
-    },
-    {
-     "file": "crates/engine/src/cmd/print/layout.rs",
-     "old": "if a.no_print {",
-     "new": "if a.no_print && a.width < 0.0 {"
-    }
+    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
    ],
    "expect": [
-    "an_object_left_out_of_printing_is_not_on_the_page",
-    "an_object_left_out_of_printing_adds_no_pages"
-   ]
-  },
-  {
-   "name": "missing-flag-means-left-out",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": ".flag(\"fPrintsWithSheet\", true)",
-   "new": ".flag(\"fPrintsWithSheet\", false)",
-   "expect": [
-    "an_object_prints_unless_the_file_says_otherwise"
-   ]
-  },
-  {
-   "name": "chart-frame-forgotten",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "                    ext.set_attr(\"cy\", e(ch.anchor.height));\n                }\n                anchor.client_data = client_data;\n",
-   "new": "                    ext.set_attr(\"cy\", e(ch.anchor.height));\n                }\n",
-   "expect": [
-    "objects_left_out_of_printing_stay_left_out_after_a_save"
-   ]
-  },
-  {
-   "name": "pages-ignore-flag",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "out_of_printing"
-   ],
-   "file": "crates/engine/src/cmd/print/layout.rs",
-   "old": "if a.no_print {",
-   "new": "if a.no_print && a.width < 0.0 {",
-   "expect": [
-    "an_object_left_out_of_printing_adds_no_pages"
-   ]
-  },
-  {
-   "name": "sort-and-insert-forget-flag",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "out_of_printing"
-   ],
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd/sheet.rs",
-     "old": "(yn - y1).max(0.0) as f32, ..a }",
-     "new": "(yn - y1).max(0.0) as f32, no_print: false, ..a }"
-    },
-    {
-     "file": "crates/engine/src/cmd/data/sort.rs",
-     "old": "height: fit(y2 - y1, a.height), ..a }",
-     "new": "height: fit(y2 - y1, a.height), no_print: false, ..a }"
-    }
-   ],
-   "expect": [
-    "objects_that_follow_their_cells_stay_out_of_printing"
-   ]
-  },
-  {
-   "name": "insert-forgets-flag",
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "out_of_printing"
-   ],
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "(yn - y1).max(0.0) as f32, ..a }",
-   "new": "(yn - y1).max(0.0) as f32, no_print: false, ..a }",
-   "expect": [
-    "objects_that_follow_their_cells_stay_out_of_printing"
+    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
    ]
   }
  ],
- "sha": "92d6777a377fc8043cfd938f6e37453aad88c11f",
- "name": "print-object"
+ "sha": "33fdff028989d41350a47dbfdc0440595f8d514c",
+ "name": "entry-text"
 }
