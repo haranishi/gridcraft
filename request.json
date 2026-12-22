@@ -1,26 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
-   "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -48,106 +40,112 @@
  ],
  "test": [
   "test",
-  "--no-fail-fast",
   "-p",
-  "gridcraft-xlsx",
-  "-p",
-  "gridcraft-ui-egui",
-  "--",
-  "an_icon_"
+  "gridcraft-engine",
+  "--lib",
+  "autosum"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if false {",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        let held",
+   "new": "    if sel.is_full_cols() && false {\n        let held",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "every-rectangle-is-marked",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let icon = if sh.kind == ShapeKind::Icon {",
-   "new": "let icon = if prst == \"rect\" {",
+   "name": "not-for-all-cells",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "    if sel.is_full_cols() {\n        let held",
+   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        let held",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "changed-text-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "icon_name(obj) == Some(text.as_str())",
-   "new": "icon_name(obj).is_some()",
+   "name": "one-value-as-a-row",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "if sel.start.row == sel.end.row {",
+   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "changed-outline-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "if rectangle && runs_only && icon_name",
-   "new": "if runs_only && icon_name",
+   "name": "one-row-too-far",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        sel.end.row = last;",
+   "new": "        sel.end.row = last + 2;",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "own-outline-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": " && sp.child(\"custGeom\").is_none()",
-   "new": "",
+   "name": "whole-sheet-counts",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let Some(last) = held.chain(spilled).chain([used.end.row]).max() else {",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "line-break-ignored",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "if rectangle && runs_only && icon_name",
-   "new": "if rectangle && (runs_only || true) && icon_name",
+   "name": "formats-count",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": ".filter(|(_, cell)| cell.has_content()).map(|(c, _)| c.row);",
+   "new": ".map(|(c, _)| c.row);",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "one-run-only",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "let runs_only = tb.is_none_or(|tb| ",
-   "new": "let runs_only = tb.is_none_or(|tb| tb.kids(\"p\").all(|p| p.kids(\"r\").count() == 1) && ",
+   "name": "empty-column-is-totalled",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let Some(last) = held.chain(spilled).max().or(Some(used.end.row)) else {",
    "expect": [
-    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "name-hidden-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    label = false;\n                } else {\n                    // No artwork",
-   "new": "                } else {\n                    // No artwork",
+   "name": "spilled-columns-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
+   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "nothing-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                }\n            }\n            ShapeKind::Equation",
-   "new": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                    label = false;\n                }\n            }\n            ShapeKind::Equation",
+   "name": "spilled-rows-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "let Some(last) = held.chain(spilled).max() else {",
+   "new": "let _ = spilled;\n        let Some(last) = held.max() else {",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   },
   {
-   "name": "no-rectangle-without-artwork",
-   "file": "crates/ui-egui/src/chartview.rs",
-   "old": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n                    p.rect_filled(r, 0.0, fill);\n",
-   "new": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n",
+   "name": "empty-spilled-rows-forgotten",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "sh.spill.keys().filter(|c| sel.contains(**c)).map(|c| c.row)",
+   "new": "sh.spill.iter().filter(|(c, v)| sel.contains(**c) && !v.is_empty()).map(|(c, _)| c.row)",
    "expect": [
-    "inserted_icons::an_icon_without_artwork_shows_its_name"
+    "autosum_over_whole_columns_totals_them_below_the_data"
+   ]
+  },
+  {
+   "name": "empty-spilled-cell-is-free",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "sh.value(c).is_empty() && !sh.spill.contains_key(&c)",
+   "new": "sh.value(c).is_empty()",
+   "expect": [
+    "autosum_over_whole_columns_totals_them_below_the_data"
    ]
   }
  ],
- "sha": "dbc70dbab7590667dbbfe714672264b9919abbc3",
- "name": "icon-save"
+ "sha": "777e346a2ccd91c03b9f692169e1ae08db63dca7",
+ "name": "sum-lines"
 }
