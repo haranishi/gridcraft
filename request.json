@@ -1,22 +1,110 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
- "checks": [],
- "test": [],
- "breaks": [],
- "sha": "4f6e2ee97e2bdb30a190f752b1732995dc891bc9",
- "name": "sheet-name"
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
+  ]
+ ],
+ "test": [
+  "test",
+  "-p",
+  "gridcraft-engine",
+  "--lib",
+  "--",
+  "_sheet",
+  "clear_rules"
+ ],
+ "breaks": [
+  {
+   "name": "original",
+   "edits": [
+    {
+     "file": "crates/engine/src/cmd.rs",
+     "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet name or zero-based index: `{v}`\")));\n        }\n",
+     "new": ""
+    },
+    {
+     "file": "crates/engine/src/cmd/extra/chart.rs",
+     "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
+     "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,"
+    }
+   ],
+   "expect": [
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+   ]
+  },
+  {
+   "name": "only-numbers",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "new": "        if v.is_number() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "expect": [
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes"
+   ]
+  },
+  {
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "new": "        {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "expect": [
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+   ]
+  },
+  {
+   "name": "clear-rules-boolean",
+   "file": "crates/engine/src/cmd/insert/cond_format.rs",
+   "old": "let sheet = target_sheet(s, &named)?;",
+   "new": "let sheet = target_sheet(s, p)?;",
+   "expect": [
+    "clear_rules_preserves_disjoint_rules_and_retains_entire_sheet_clear"
+   ]
+  },
+  {
+   "name": "chart-move-text-only",
+   "file": "crates/engine/src/cmd/extra/chart.rs",
+   "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
+   "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,",
+   "expect": [
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+   ]
+  }
+ ],
+ "sha": "8c46616fbbebdf51181f543afb3de107109322ff",
+ "name": "sheet-param"
 }
