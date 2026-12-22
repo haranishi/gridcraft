@@ -1,80 +1,43 @@
 {
  "group": "engine",
- "suites": [
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-engine"
-  ]
- ],
- "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-engine",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
-  ]
- ],
+ "suites": [],
+ "checks": [],
  "test": [
   "test",
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "an_array_parameter_takes_nothing_else"
+  "sparkline"
  ],
  "breaks": [
   {
-   "name": "passed-over",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        Some(_) => Err(bad(cmd, format!(\"`{key}` must be an array\"))),\n",
-   "new": "        Some(_) => Ok(None).or(Err(bad(cmd, key))),\n",
-   "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
-   ]
-  },
-  {
-   "name": "null-refused",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
-   "new": "        None => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
-   "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
-   ]
-  },
-  {
-   "name": "one-field-refused",
-   "file": "crates/engine/src/cmd/pivot/create.rs",
-   "old": "        Some(Json::String(s)) => Ok(vec![Json::String(s.clone())]),\n",
+   "name": "locked-cell-loses-it",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        if to != Some(cell) {\n            cx.require_cell_editable(sheet, sp.cell)?;\n        }\n",
    "new": "",
    "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
+    "shifting_cells_loses_no_sparkline"
+   ]
+  },
+  {
+   "name": "pushed-off-the-sheet",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "if to.is_none() && matches!(e, Edit::InsertCells { .. }) {",
+   "new": "if false && to.is_none() {",
+   "expect": [
+    "shifting_cells_loses_no_sparkline"
+   ]
+  },
+  {
+   "name": "moved-ones-are-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        if to != Some(cell) {",
+   "new": "        if to.is_none() {",
+   "expect": [
+    "shifting_cells_loses_no_sparkline"
    ]
   }
  ],
- "sha": "b6f69e8f4c837a625511abff8524015e161331e7",
- "name": "list-params"
+ "sha": "56e7eeb977041cc5a0ed5a6723a13cd652943a38",
+ "name": "spark-move"
 }
