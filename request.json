@@ -43,37 +43,78 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "pivot_chart"
+  "cmd::edit::tests"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "                relink_pivot_chart(ch, &base, &copy);\n",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        && splits_array(sh, src)\n",
+   "new": "        && false\n",
+   "expect": [
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused",
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+   ]
+  },
+  {
+   "name": "formula-cell-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "src.contains(c)",
+   "expect": [
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused"
+   ]
+  },
+  {
+   "name": "blocked-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
    "new": "",
    "expect": [
-    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "every-link-changed",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "        && sheet.eq_ignore_ascii_case(from)\n",
-   "new": "        && !sheet.is_empty()\n        && !from.is_empty()\n",
+   "name": "whole-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && !src.contains_range(&held(a))",
+   "new": "",
    "expect": [
-    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+    "a_cut_that_holds_a_whole_legacy_array_moves_it",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "renaming-changes-no-link",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "                relink_pivot_chart(ch, &old, &name);\n",
-   "new": "                let _ = ch;\n",
+   "name": "clipboard-snapshot",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
+   "new": "src_wb.sheet(clip.sheet)\n        && splits",
    "expect": [
-    "pivot_chart_follows_the_report"
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
+   ]
+  },
+  {
+   "name": "redo-dropped",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            d.redo = before.2;\n",
+   "new": "",
+   "expect": [
+    "a_cut_of_part_of_a_legacy_array_is_refused"
+   ]
+  },
+  {
+   "name": "past-the-last-used-cell",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "!src.contains_range(&held(a))",
+   "new": "!src.contains_range(&held(a).union(&a))",
+   "expect": [
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   }
  ],
- "sha": "72d6fa27dae175df7610873db6b0505ff5943d9c",
- "name": "pivot-chart-copy"
+ "sha": "b926ecae435768af5687d2a10937842730348925",
+ "name": "array-cut"
 }
