@@ -1,11 +1,17 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-xlsx"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
@@ -19,11 +25,9 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "sheet_that_names_no_sheet"
+  "gridcraft-xlsx"
  ],
  "breaks": [],
- "sha": "c00311360278ee8cf481928d6178e52c50a8b3b6",
- "name": "sheet-param"
+ "sha": "39b123a78168118bf3cc1f7cbd2b5fa19c5d368d",
+ "name": "sheet-name"
 }
