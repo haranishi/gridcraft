@@ -49,67 +49,58 @@
   {
    "name": "original",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        sel.end.row",
-   "new": "    if sel.is_full_cols() && false {\n        sel.end.row",
+   "old": "Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),",
+   "new": "Some(Json::String(_)) => (d.wb.active_sheet(), target_range(s, p)?),",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "not-for-all-cells",
+   "name": "unknown-sheet",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        sel.end.row",
-   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        sel.end.row",
+   "old": "Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),",
+   "new": "Some(Json::String(_)) => (target_sheet(s, p).unwrap_or(d.wb.active_sheet()), target_range(s, p)?),",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "one-value-as-a-row",
+   "name": "one-cell",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "if sel.start.row == sel.end.row {",
-   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
+   "old": "json!({\"sheet\": sheet, \"cell\": at.a1(), \"input\": text})",
+   "new": "json!({\"cell\": at.a1(), \"input\": text})",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "one-row-too-far",
+   "name": "reads-the-active-sheet",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        sel.end.row = used.end.row;",
-   "new": "        sel.end.row = used.end.row + 2;",
+   "old": "    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
+   "new": "    let sh = d.wb.active().ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "spilled-values-forgotten",
+   "name": "typed-into-the-active-cell",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
-   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
+   "old": "if p.get(\"range\").is_some_and(|r| !r.is_null()) {",
+   "new": "if false && p.get(\"range\").is_some_and(|r| !r.is_null()) {",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   },
   {
-   "name": "empty-spilled-cell-is-free",
+   "name": "number-is-the-selection",
    "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "sh.value(c).is_empty() && !sh.spill.contains_key(&c)",
-   "new": "sh.value(c).is_empty()",
+   "old": "        Some(Json::String(_)) => (target_sheet(s, p)?, target_range(s, p)?),\n        Some(v) => return Err(bad(\"range\", format!(\"must be text such as \\\"A1:B2\\\", not `{v}`\"))),\n",
+   "new": "        Some(_) => (target_sheet(s, p)?, target_range(s, p)?),\n",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "one-empty-cell-totals-itself",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let last_row_blank = sel.end.row > sel.start.row && (",
-   "new": "let last_row_blank = (",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "autosum_of_a_range_on_another_sheet_totals_it_there"
    ]
   }
  ],
- "sha": "9b6b94b56c8401757f2f6516ac5874e031eb9381",
- "name": "sum-lines"
+ "sha": "90ea846c9029360327e177cc27bdfadc2812da86",
+ "name": "sum-sheet"
 }
