@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,214 +41,112 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "cmd::edit::tests::"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "refused_click"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        if lines_too {\n            let from",
-   "new": "        if false && lines_too {\n            let from",
+   "name": "sort-ascending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "whole_lines_pasted_into_another_workbook_look_the_same"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "a-cut-leaves-the-format",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if lines_too && !source.is_protected() {",
-   "new": "if false && !source.is_protected() {",
+   "name": "sort-descending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "protected-sheet-changes",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected());",
-   "new": "            && cx.wb.sheet(dest_sheet).is_some();",
+   "name": "clear-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
+   "new": "let _ = app.run(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "skip-blanks-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && !link\n            && !skip_blanks\n            && op == \"none\"\n",
-   "new": "            && !link\n            && op == \"none\"\n",
+   "name": "apply-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", p);",
+   "new": "let _ = app.run(\"data.filterBy\", p);",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "values-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            && matches!(what, What::All | What::AllExceptBorders | What::Formats)\n            && cx.wb",
-   "new": "            && cx.wb",
+   "name": "fill-handle",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "new": "let _ = app.run(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "formats-bring-the-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info = if what == What::Formats {",
-   "new": "info = if false {",
+   "name": "checkbox",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
+   "new": "let _ = app.run(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "borders-come-along",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what == What::AllExceptBorders && (info.style",
-   "new": "if false && (info.style",
+   "name": "replace-silent",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),\n",
+   "new": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(_) => {}\n",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "format-number-as-it-is",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
-   "new": "",
+   "name": "replace-goes-on",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "                match app.run(\"edit.replace\", p) {\n                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n",
+   "new": "                let done = app.run(\"edit.replace\", p);\n                let _ = app.run(\"edit.find\", base.clone());\n                match done {\n                    Ok(_) => {}\n",
    "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "standard-size-forgotten",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let mut standard = sizes_differ.then(|| size(from));",
-   "new": "let mut standard = (sizes_differ && false).then(|| size(from));",
+   "name": "column-width",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
+   "new": "let _ = app.run(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
    "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
-   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
+   "name": "row-height",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
+   "new": "let _ = app.run(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format",
-    "whole_lines_pasted_into_another_workbook_look_the_same"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   },
   {
-   "name": "cut-loses-the-format-a-protected-sheet-refuses",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if lines_too && !source.is_protected() {",
-   "new": "if whole && !source.is_protected() {",
+   "name": "column-width-while-down",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "let ok = app.session.run(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})).is_ok();",
+   "new": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})); let ok = false;",
    "expect": [
-    "whole_columns_and_rows_bring_their_size_and_format"
-   ]
-  },
-  {
-   "name": "standard-height-forgotten",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let mut standard = sizes_differ.then(|| size(from));",
-   "new": "let mut standard = (sizes_differ && !rows).then(|| size(from));",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "every-line-gets-a-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if all && standard.take().is_some() {",
-   "new": "if all && false && standard.take().is_some() {",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "height-goes-with-the-next-edit",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let custom = info.custom || (rows && standard.is_some());",
-   "new": "let custom = info.custom;",
-   "expect": [
-    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "fitted-height-is-lost",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let custom = info.custom || (rows && standard.is_some());",
-   "new": "let custom = info.custom || (rows && info.size.is_none() && standard.is_some());",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same"
-   ]
-  },
-  {
-   "name": "hidden-column-shows",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let hidden = info.hidden || covered_there.contains(&line);",
-   "new": "let hidden = covered_there.contains(&line);",
-   "expect": [
-    "whole_lines_pasted_into_another_workbook_look_the_same",
-    "a_collapsed_group_hides_only_its_own_lines"
-   ]
-  },
-  {
-   "name": "filtered-row-stays-hidden",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let covered = covered_lines(from, src, rows);",
-   "new": "let covered: std::collections::BTreeSet<u32> = covered_lines(from, src, rows).difference(&super::filtered_rows(from, src)).copied().collect();",
-   "expect": [
-    "rows_a_filter_hides_show_where_they_are_moved"
-   ]
-  },
-  {
-   "name": "what-is-covered-there-shows",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let hidden = info.hidden || covered_there.contains(&line);",
-   "new": "let hidden = info.hidden;",
-   "expect": [
-    "rows_pasted_onto_ones_a_filter_hides_stay_hidden",
-    "a_collapsed_group_hides_only_its_own_lines"
-   ]
-  },
-  {
-   "name": "filter-there-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let covered_there = cx.wb.sheet(dest_sheet).map(|sh| covered_lines(sh, pasted, rows)).unwrap_or_default();",
-   "new": "let covered_there: std::collections::BTreeSet<u32> = cx.wb.sheet(dest_sheet).map(|sh| covered_lines(sh, pasted, rows).difference(&super::filtered_rows(sh, pasted)).copied().collect()).unwrap_or_default();",
-   "expect": [
-    "rows_pasted_onto_ones_a_filter_hides_stay_hidden"
-   ]
-  },
-  {
-   "name": "collapsed-group-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "    covered.extend(crate::outline::groups(lines).into_iter().filter(|g| g.collapsed).flat_map(|g| g.start..=g.end));\n",
-   "new": "    let _ = lines;\n",
-   "expect": [
-    "a_collapsed_group_hides_only_its_own_lines"
-   ]
-  },
-  {
-   "name": "open-group-counts",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": ".filter(|g| g.collapsed)",
-   "new": "",
-   "expect": [
-    "a_collapsed_group_hides_only_its_own_lines"
-   ]
-  },
-  {
-   "name": "line-without-a-size",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if info.size == Some(0.0) {",
-   "new": "if false {",
-   "expect": [
-    "a_collapsed_group_hides_only_its_own_lines"
+    "refused_clicks::a_refused_click_or_drag_says_why"
    ]
   }
  ],
- "sha": "c4f4c4db21ee950c05adf29a5e7a756371307734",
- "name": "whole-lines"
+ "sha": "97f1ea812366c080f87b7a5034a10703a9099966",
+ "name": "say-why"
 }
