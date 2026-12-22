@@ -5,20 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -50,132 +42,110 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "-p",
-  "gridcraft-model",
   "--lib",
-  "--",
-  "inserting_",
-  "structural_shifts"
+  "clearing_whole_rows"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
+   "new": "if false && !sh.is_protected() {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "only-the-first-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
+   "name": "formats-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
+   "new": "if what == \"formats\" && !sh.is_protected() {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "no-room-made-by-the-areas-before",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
+   "name": "protected-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
+   "new": "if matches!(what, \"all\" | \"formats\") {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "last-area-first",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
+   "new": "                if whole.is_full_rows() && false {\n                    sh.rows.retain(",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "past-the-end",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                let count = count.min(limit.saturating_sub(at));\n",
-   "new": "                let count = count.min(limit);\n",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_cols() {\n                    sh.cols.retain(",
+   "new": "                if whole.is_full_cols() && false {\n                    sh.cols.retain(",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "formulas-follow-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "name": "all-is-columns",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                if whole.is_full_rows() {\n                    sh.rows.retain(",
+   "new": "                if whole.is_full_rows() && !whole.is_full_cols() {\n                    sh.rows.retain(",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "push-off-counts-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "name": "hidden-rows-too",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": " || skip.contains(n) || !unformatted(line)",
+   "new": " || !unformatted(line)",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "push-off-counts-areas-below",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "name": "empty-records-left",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "*line == gridcraft_model::LineInfo::default()\n",
+   "new": "false\n",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "no-format-from-above",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
-   "new": "                edits.push",
+   "name": "width-lost",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "                    line.style = None;\n                    *line == gridcraft_model::LineInfo::default()\n",
+   "new": "                    line.style = None;\n                    true\n",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "cells-move-for-one-row-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
+   "name": "every-line",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "sh.cols.retain(|n, line| !(whole.start.col..=whole.end.col).contains(n) || !unformatted(line));",
+   "new": "sh.cols.retain(|_, line| !unformatted(line));",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   },
   {
-   "name": "cells-move-for-one-column-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
-   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
+   "name": "permission-is-enough",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if matches!(what, \"all\" | \"formats\") && !sh.is_protected() {",
+   "new": "if matches!(what, \"all\" | \"formats\") && sh.protection.as_ref().is_none_or(|p| p.format_cells) {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-once-per-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
-   "expect": [
-    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
-   ]
-  },
-  {
-   "name": "store-line-itself-stays",
-   "file": "crates/model/src/store.rs",
-   "old": "totals.partition_point(|&(at, _)| at <= line)",
-   "new": "totals.partition_point(|&(at, _)| at < line)",
-   "expect": [
-    "structural_shifts_match_per_cell_shifts"
+    "clearing_whole_rows_and_columns_clears_their_format"
    ]
   }
  ],
- "sha": "99cdbd7c4deb088a0d18216e6db08e78ff474d90",
- "name": "insert-areas"
+ "sha": "d1b5b4bfccc8b84619121a433845d929352555ae",
+ "name": "clear-lines"
 }
