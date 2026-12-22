@@ -43,73 +43,163 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_table_of_whole"
+  "a_range_that_is_not_text"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if false\n",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Err(bad(key, format!(\"must be text such as",
+   "new": "            if true {\n                return Ok(None);\n            }\n            Err(bad(key, format!(\"must be text such as",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_cols()\n",
+   "name": "range-not-checked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "str_param(p, \"range\").or(ref_param(p, \"cell\")?)",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.is_full_rows()\n",
+   "name": "cell-not-checked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "ref_param(p, \"range\")?.or(str_param(p, \"cell\"))",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "every-selection",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
-   "new": "    if r.count() > 0\n",
+   "name": "insert-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let r = match ref_param(p, key)?.or(",
+   "new": "let r = match str_param(p, key).or(",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "far-edges-only",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "r = held.reduce(|a, b| a.union(&b)).unwrap_or(r);",
-   "new": "r.end = held.reduce(|a, b| a.union(&b)).unwrap_or(r).end;",
+   "name": "delete-not-checked",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "} else if let Some(t) = ref_param(p, key)?.or(",
+   "new": "} else if let Some(t) = str_param(p, key).or(",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "formatted-cells-count",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": ".filter(|(_, cell)| cell.has_content())",
-   "new": "",
+   "name": "sizes-not-checked",
+   "file": "crates/engine/src/cmd/format/sizes.rs",
+   "old": "crate::cmd::ref_param(p, key)?",
+   "new": "crate::cmd::str_param(p, key)",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   },
   {
-   "name": "ends-with-the-sheet",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "r = held.reduce(|a, b| a.union(&b)).unwrap_or(r);",
-   "new": "drop(held);\n        r = sh.used_range().and_then(|u| r.intersection(&u)).unwrap_or(r);",
+   "name": "group-not-checked",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "crate::cmd::ref_param(p, key)?",
+   "new": "str_param(p, key)",
    "expect": [
-    "a_table_of_whole_columns_or_rows_covers_their_data"
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "group-unreadable-text",
+   "file": "crates/engine/src/cmd/data/grouping.rs",
+   "old": "crate::cmd::ref_param(p, key)?.map(|t| parse_lines(t).ok_or_else(|| bad(key, format!(\"not a range: {t}\")))).transpose()",
+   "new": "Ok(crate::cmd::ref_param(p, key)?.and_then(parse_lines))",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "totals-not-checked",
+   "file": "crates/engine/src/cmd/quick_analysis.rs",
+   "old": "match crate::cmd::ref_param(p, \"range\")? {",
+   "new": "match str_param(p, \"range\") {",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "advanced-filter-not-checked",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "match crate::cmd::ref_param(p, \"range\")? {",
+   "new": "match str_param(p, \"range\") {",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "pivot-not-checked",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "let given = [crate::cmd::ref_param(p, \"source\")?, ",
+   "new": "let given = [str_param(p, \"source\"), ",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
+   "new": "        None => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "selection-not-checked",
+   "file": "crates/engine/src/cmd/edit/selection.rs",
+   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
+   "new": "str_param(p, \"range\").or_else(|| str_param(p, \"cell\"))",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "print-area-not-checked",
+   "file": "crates/engine/src/cmd/view.rs",
+   "old": "crate::cmd::ref_param(p, \"range\")?.or(crate::cmd::ref_param(p, \"cell\")?)",
+   "new": "str_param(p, \"range\").or_else(|| str_param(p, \"cell\"))",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "fill-source-not-checked",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "crate::cmd::ref_param(p, \"source\")?",
+   "new": "str_param(p, \"source\")",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "fill-source-unreadable-text",
+   "file": "crates/engine/src/cmd/edit/fill.rs",
+   "old": "Some(t) => RangeRef::parse(t).ok_or_else(|| bad(\"source\", format!(\"not a range: {t}\")))?,",
+   "new": "Some(t) => RangeRef::parse(t).map_or_else(|| target_range(s, p), Ok)?,",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+   ]
+  },
+  {
+   "name": "recommended-pivot-not-checked",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "crate::cmd::ref_param(p, \"source\")?.or(crate::cmd::ref_param(p, \"range\")?).filter",
+   "new": "str_param(p, \"source\").or_else(|| str_param(p, \"range\")).filter",
+   "expect": [
+    "a_range_that_is_not_text_does_not_stand_for_the_selection"
    ]
   }
  ],
- "sha": "274f4631818cd96b264db04f647ea0bddabd9cab",
- "name": "subtotal-lines"
+ "sha": "26bc1e6bc82d6490203d42fa094c286e3c2f0c86",
+ "name": "line-params"
 }
