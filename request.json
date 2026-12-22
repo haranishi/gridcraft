@@ -1,18 +1,18 @@
 {
- "group": "app",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,61 +27,91 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft",
-  "packaging_tests"
+  "gridcraft-engine",
+  "--lib",
+  "--",
+  "total",
+  "table"
  ],
  "breaks": [
   {
-   "name": "macos-without-xls",
-   "file": "packaging/macos/Info.plist.in",
-   "old": "<array><string>xls</string></array>",
-   "new": "<array></array>",
+   "name": "every-column-is-written",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "only.is_none_or(|only| only == *i)",
+   "new": "only.is_none_or(|_| *i < 9999)",
    "expect": [
-    "packaging_tests::the_packages_offer_the_same_file_types"
+    "tests::a_total_row_function_changes_its_own_column_only"
    ]
   },
   {
-   "name": "windows-without-xls",
-   "file": "packaging/windows/gridcraft.wxs",
-   "old": "        <RegistryValue Root=\"HKMU\" Key=\"Software\\Classes\\.xls\\OpenWithProgids\" Name=\"GridCraft.Workbook\" Value=\"GridCraft.Workbook\" Type=\"string\" />\n",
-   "new": "",
+   "name": "only-the-first-column-when-turned-on",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "write_totals(sh, ti, None);",
+   "new": "write_totals(sh, ti, Some(0));",
    "expect": [
-    "packaging_tests::the_packages_offer_the_same_file_types"
+    "tests::a_total_row_function_changes_its_own_column_only"
    ]
   },
   {
-   "name": "linux-file-name-without-xls",
-   "file": "packaging/linux/ai.storyteller.gridcraft.mime.xml",
-   "old": "    <glob pattern=\"*.xls\"/>\n",
-   "new": "",
+   "name": "none-takes-a-label-away",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "if f != TotalsFn::None || sh.cell(at).is_some_and(|c| c.formula.is_some()) {",
+   "new": "if f != TotalsFn::None || at.row > 0 {",
    "expect": [
-    "packaging_tests::the_packages_offer_the_same_file_types"
+    "tests::a_total_row_function_changes_its_own_column_only"
    ]
   },
   {
-   "name": "desktop-entry-without-xls",
-   "file": "packaging/linux/ai.storyteller.gridcraft.desktop",
-   "old": "application/vnd.ms-excel;",
-   "new": "",
+   "name": "none-leaves-the-calculation",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "if f != TotalsFn::None || sh.cell(at).is_some_and(|c| c.formula.is_some()) {",
+   "new": "if f != TotalsFn::None {",
    "expect": [
-    "packaging_tests::the_packages_offer_the_same_file_types"
+    "tests::a_total_row_function_changes_its_own_column_only"
    ]
   },
   {
-   "name": "software-centres-without-xls",
-   "file": "packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in",
-   "old": "    <mediatype>application/vnd.ms-excel</mediatype>\n",
-   "new": "",
+   "name": "unknown-function-is-the-sum",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "        _ => return Err(bad(\"table.totalFunction\", format!(\"function {function}: sum, average, count, countNums, max, min, stdDev, var or none\"))),\n",
+   "new": "        _ => TotalsFn::Sum,\n",
    "expect": [
-    "packaging_tests::the_packages_offer_the_same_file_types"
+    "tests::a_total_row_function_changes_its_own_column_only"
+   ]
+  },
+  {
+   "name": "unknown-column-is-ignored",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    let i = column.ok_or_else(|| bad(\"table.totalFunction\", format!(\"the table has no column named `{name}`\")))?;\n",
+   "new": "    let i = column.unwrap_or(9999);\n",
+   "expect": [
+    "tests::a_total_row_function_changes_its_own_column_only"
+   ]
+  },
+  {
+   "name": "no-function-is-none",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": ".unwrap_or_else(|| json!(\"sum\"))",
+   "new": ".unwrap_or_else(|| json!(\"none\"))",
+   "expect": [
+    "tests::a_total_row_function_changes_its_own_column_only"
    ]
   }
  ],
- "sha": "7d7b90bbf12ae3617ff67f541260c3146856766b",
- "name": "xls-types"
+ "sha": "402ddc3cd05c2a2456ee9378cecf6f47e9f5f933",
+ "name": "one-total"
 }
