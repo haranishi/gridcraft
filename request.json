@@ -1,30 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-ui-egui"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-mcp"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -53,48 +41,59 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "one_copied_cell"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "selection_scroll"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
-   "new": "    text.shrink_to_fit();\n",
+   "file": "crates/ui-egui/src/app/editing.rs",
+   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
+   "new": "",
    "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
+    "selection_scroll::an_edit_in_a_cell_out_of_view_scrolls_it_into_view",
+    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
    ]
   },
   {
-   "name": "every-range",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "if range.is_single() && text.len() > 1 {",
-   "new": "if text.len() > 1 {",
+   "name": "formula-bar-moves-the-sheet",
+   "file": "crates/ui-egui/src/app/editing.rs",
+   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
+   "new": "        self.grid.ensure_visible = true;\n",
    "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
+    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
    ]
   },
   {
-   "name": "empty-cell-copies-nothing",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "if range.is_single() && text.len() > 1 {",
-   "new": "if range.is_single() {",
+   "name": "double-click-moves-the-sheet",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "            app.grid.ensure_visible = false;\n        } else {\n",
+   "new": "        } else {\n",
    "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
+    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
    ]
   },
   {
-   "name": "line-breaks-inside-go-too",
-   "file": "crates/engine/src/cmd/edit/clipboard.rs",
-   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
-   "new": "    if range.is_single() && text.len() > 1 {\n        text = text.replace('\\n', \"\");\n    }\n",
+   "name": "range-instead-of-its-cell",
+   "file": "crates/ui-egui/src/grid/show.rs",
+   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
+   "new": "let target = app.editor.as_ref().and_then(|e| e.point_cell).unwrap_or(cell);",
    "expect": [
-    "tests::one_copied_cell_has_no_line_break_after_its_text"
+    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+   ]
+  },
+  {
+   "name": "pointed-cell-not-followed",
+   "file": "crates/ui-egui/src/grid/show.rs",
+   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
+   "new": "let target = cell;",
+   "expect": [
+    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
    ]
   }
  ],
- "sha": "d4c51f585d74a99b706fcc32f1a3546684be1d6c",
- "name": "copy-one-cell"
+ "sha": "74347197d8ce66707d39585eea2adc185ac8fc40",
+ "name": "edit-in-view"
 }
