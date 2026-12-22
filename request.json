@@ -44,118 +44,73 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "link"
+  "a_filter_hides_the_same_rows"
  ],
  "breaks": [
   {
-   "name": "own-underline-goes",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
-   "new": "(true, false) =>",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "look-stays-without-the-formula",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
+   "name": "rows-stay",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    shift_filtered_rows(sh, e);\n",
    "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "own-colour-is-overwritten",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
-   "new": "(false, true) =>",
+   "name": "tables-left-out",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    for list in sheet.chain(tables) {",
+   "new": "    drop(tables);\n    for list in sheet {",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "text-format-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "if fmt_is_text || !input.starts_with('=') {",
-   "new": "if !input.starts_with('=') {",
+   "name": "list-left-out",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    for list in sheet.chain(tables) {",
+   "new": "    drop(sheet);\n    for list in tables {",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "clear-contents-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
-   "new": "",
+   "name": "old-rows-stay-hidden",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        sh.rows.entry(*from).or_default().hidden = false;\n",
+   "new": "        let _ = from;\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "number-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
-   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
+   "name": "shown-instead-of-moved",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        sh.rows.entry(to).or_default().hidden = true;\n",
+   "new": "        let _ = to;\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "boolean-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
-   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
+   "name": "every-hidden-row",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "sh.rows.range(list.start.row..=list.end.row).filter(",
+   "new": "sh.rows.range(list.start.row..).filter(",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   },
   {
-   "name": "text-as-given-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
-   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
+   "name": "only-the-moved-list",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    for list in sheet.chain(tables) {",
+   "new": "    for list in sheet.chain(tables).filter(|r| map_range(*r, e) != Some(*r)) {",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-neighbours-keep-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "fill-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-constant-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "own-link-loses-its-look",
-   "file": "crates/engine/src/links.rs",
-   "old": "was_link && !sh.hyperlinks.contains_key(&at)",
-   "new": "was_link",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_filter_hides_the_same_rows_after_cells_shift"
    ]
   }
  ],
- "sha": "0ad30f28c3213eb28cae56327f0826d864a55cdc",
- "name": "link-look"
+ "sha": "a6cf12d7da87b8664f07230706934b28531fb88f",
+ "name": "filter-rows"
 }
