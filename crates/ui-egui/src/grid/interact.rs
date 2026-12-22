@@ -230,7 +230,7 @@ pub(super) fn interact(
         let last = if src.end.row < cap { sh.last_contiguous_nonempty(neighbour, src.end.row + 1, cap) } else { src.end.row };
         if last > src.end.row {
             let target = RangeRef::new(src.start, CellRef::new(last, src.end.col));
-            let _ = app.run("edit.autoFill", json!({"source": src.a1(), "target": target.a1()}));
+            app.run_or_alert("edit.autoFill", json!({"source": src.a1(), "target": target.a1()}));
         }
         app.grid.drag = Drag::None;
         app.grid.drag_select = false;
@@ -590,7 +590,7 @@ fn handle_press(app: &mut SheetApp, input: &InteractionInput<'_>) {
         note_selecting_press(app);
         let _ = app.session.run("selection.set", json!({"cell": c.a1()}));
         if acts && wb.styles.get(sh.style_id(c)).num_fmt.as_str() == "checkbox" {
-            let _ = app.run("cell.toggleCheckbox", json!({"cell": c.a1()}));
+            app.run_or_alert("cell.toggleCheckbox", json!({"cell": c.a1()}));
         }
         // A click on a hyperlink's text follows it (like Excel); elsewhere in the cell selects.
         if acts
