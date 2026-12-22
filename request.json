@@ -1,26 +1,188 @@
 {
  "group": "engine",
- "suites": [],
- "checks": [],
+ "suites": [
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-formula"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-calc"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
+  ]
+ ],
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-formula",
+   "-p",
+   "gridcraft-calc",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
+  ]
+ ],
  "test": [
   "test",
+  "--no-fail-fast",
+  "-p",
+  "gridcraft-formula",
+  "-p",
+  "gridcraft-calc",
   "-p",
   "gridcraft-engine",
-  "--test",
-  "it",
-  "fill_carries_rules"
+  "--",
+  "unquoted",
+  "stacking_"
  ],
  "breaks": [
   {
-   "name": "formula-not-rehosted",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();",
-   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();",
+   "name": "original",
+   "edits": [
+    {
+     "file": "crates/formula/src/lexer.rs",
+     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
+    },
+    {
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
+    }
+   ],
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+   ]
+  },
+  {
+   "name": "name-read-but-span-joined-to-a-row",
+   "edits": [
+    {
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
+    }
+   ],
+   "expect": [
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
+   ]
+  },
+  {
+   "name": "a-space-in-a-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+   "new": "!c.is_ascii() && !c.is_control()",
+   "expect": [
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+   ]
+  },
+  {
+   "name": "rest-of-an-external-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "if new_name {",
+   "new": "if new_name || starts_sheet_name(other) {",
+   "expect": [
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+   ]
+  },
+  {
+   "name": "last-name-of-a-span",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
+   "new": "is_word_char(c)",
+   "expect": [
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+   ]
+  },
+  {
+   "name": "an-error-ends-the-stack",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-calc",
+    "--lib",
+    "stacking_"
+   ],
+   "file": "crates/calc/src/eval/call.rs",
+   "old": "if area.range.is_single() { Value::from(Array::scalar(value)) } else { value }",
+   "new": "value",
+   "expect": [
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet"
+   ]
+  },
+  {
+   "name": "no-more-areas-than-arguments",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-calc",
+    "--lib",
+    "stacking_"
+   ],
+   "file": "crates/calc/src/eval/call.rs",
+   "old": "blocks.chunks(255)",
+   "new": "blocks.chunks(1000)",
+   "expect": [
+    "stacking_more_sheets_than_a_function_takes_arguments"
    ]
   }
  ],
- "sha": "438e41cf5bae48d26793f1a021425c0cb869984e",
- "name": "fill-rules"
+ "sha": "a0c80111d64c1232d6720ca71a78782510add5b0",
+ "name": "sheet-name"
 }
