@@ -1,18 +1,34 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-xlsx"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-model",
+   "-p",
+   "gridcraft-xlsx",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,121 +57,21 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-ui-egui",
   "--lib",
-  "sparklines"
+  "a_lost_signature"
  ],
  "breaks": [
   {
-   "name": "original-cut",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "    place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n",
-   "new": "    if false {\n        place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n    }\n",
-   "expect": [
-    "sparklines_go_with_their_cells",
-    "a_cut_leaves_the_sparklines_of_locked_cells"
-   ]
-  },
-  {
-   "name": "original-delete-cells",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        None => false,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
-   "new": "        None => true,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
-   "expect": [
-    "sparklines_go_with_their_cells"
-   ]
-  },
-  {
-   "name": "copied-not-moved",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "for (sheet, range) in [(from, src), (to, block)] {",
-   "new": "for (sheet, range) in [(to, block)] {",
-   "expect": [
-    "sparklines_go_with_their_cells"
-   ]
-  },
-  {
-   "name": "lands-on-top",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "for (sheet, range) in [(from, src), (to, block)] {",
-   "new": "for (sheet, range) in [(from, src)] {",
-   "expect": [
-    "sparklines_go_with_their_cells"
-   ]
-  },
-  {
-   "name": "sheet-not-named",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        sparklines.iter_mut().map(|sp| &mut sp.source).for_each(name);\n",
+   "name": "loss-not-told",
+   "file": "crates/ui-egui/src/app/files.rs",
+   "old": "                text.push_str(lost);\n",
    "new": "",
    "expect": [
-    "sparklines_go_with_their_cells"
-   ]
-  },
-  {
-   "name": "groups-mixed",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": ".for_each(|g| g.id += free);",
-   "new": ".for_each(|g| g.id += free.min(0));",
-   "expect": [
-    "sparklines_go_with_their_cells"
-   ]
-  },
-  {
-   "name": "locked-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
-   "new": "            let _ = cx.require_cell_editable(sheet, sp.cell);\n",
-   "expect": [
-    "a_cut_leaves_the_sparklines_of_locked_cells"
-   ]
-  },
-  {
-   "name": "locked-source-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
-   "new": "            if range == block {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
-   "expect": [
-    "a_cut_leaves_the_sparklines_of_locked_cells"
-   ]
-  },
-  {
-   "name": "locked-destination-ignored",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
-   "new": "            if range == src {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
-   "expect": [
-    "a_cut_leaves_the_sparklines_of_locked_cells"
-   ]
-  },
-  {
-   "name": "locked-cell-loses-it",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        if to != Some(cell) {\n            cx.require_cell_editable(sheet, sp.cell)?;\n        }\n",
-   "new": "",
-   "expect": [
-    "shifting_cells_loses_no_sparkline"
-   ]
-  },
-  {
-   "name": "pushed-off-the-sheet",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "if to.is_none() && matches!(e, Edit::InsertCells { .. }) {",
-   "new": "if false && to.is_none() {",
-   "expect": [
-    "shifting_cells_loses_no_sparkline"
-   ]
-  },
-  {
-   "name": "moved-ones-are-not-checked",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        if to != Some(cell) {",
-   "new": "        if to.is_none() {",
-   "expect": [
-    "shifting_cells_loses_no_sparkline"
+    "app::files::tests::a_lost_signature_is_told_beside_the_kept_macros"
    ]
   }
  ],
- "sha": "0109438e8054854cf09452b83c2d36c9ae781ba1",
- "name": "spark-move"
+ "sha": "74c9356de6e7604cc484bd846927c6e99b7daad7",
+ "name": "vba-signature"
 }
