@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,60 +41,71 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
+  "gridcraft-engine",
   "--test",
   "it",
-  "ref_edit"
+  "fill_carries_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/dialogs/data.rs",
-   "old": "fields.push(Ref { key: \"formula1\", label: \"Source:\" });",
-   "new": "fields.push(Text { key: \"formula1\", label: \"Source:\" });",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode != FillMode::ValuesOnly {\n        let hidden",
+   "new": "    if mode != mode {\n        let hidden",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells",
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks",
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "a_fill_widens_the_rule_it_starts_from",
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
+    "rows_a_filter_hides_do_not_get_the_rule",
+    "a_rule_on_part_of_the_source_repeats_with_the_source",
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "no-equals-sign",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "s = if takes_formula(&d.name, key) { format!(\"={sel}\") } else { sel.clone() };",
-   "new": "s = sel.clone();",
+   "name": "values-only-carries",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode != FillMode::ValuesOnly {\n        let hidden",
+   "new": "    {\n        let hidden",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "selection-of-first-pick",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "dialog == \"dataValidation\"\n}",
-   "new": "dialog.is_empty()\n}",
+   "name": "hidden-rows-get-it",
+   "file": "crates/engine/src/fill.rs",
+   "old": "        let hidden = row_bands(skip_rows);",
+   "new": "        let hidden = row_bands(&Default::default());",
    "expect": [
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks"
+    "rows_a_filter_hides_do_not_get_the_rule"
    ]
   },
   {
-   "name": "no-first-focus",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "            super::show::take_first_focus(d, &r);",
-   "new": "            let _ = super::show::take_first_focus;",
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "f4-without-equals",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "Some(reference) if takes_formula(&d.name, key) =>",
-   "new": "Some(reference) if takes_formula(key, &d.name) =>",
+   "name": "off-sheet-formula-kept",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "m.contains(\"#REF!\") && !f.contains(\"#REF!\")",
+   "new": "m.contains(\"#REF!\") && f.contains(\"#REF!\")",
    "expect": [
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
+   ]
+  },
+  {
+   "name": "ranges-not-joined",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    join_ranges(&mut wide);\n",
+   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
+   "expect": [
+    "a_fill_widens_the_rule_it_starts_from"
    ]
   }
  ],
- "sha": "de543b6ecd5e601bca751dcc17db363e43f92fc4",
- "name": "list-source"
+ "sha": "63850bd3d9186e9fc36ba528915878061a21dfb0",
+ "name": "fill-rules"
 }
