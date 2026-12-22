@@ -44,73 +44,20 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "link"
+  "total",
+  "table_"
  ],
  "breaks": [
   {
-   "name": "typed-link-stays-plain",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if plain => hyperlink_style(wb, style),",
-   "new": "(false, true) if plain => style,",
+   "name": "name-as-it-is",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "gridcraft_formula::printer::struct_ref(&column)",
+   "new": "format!(\"{}[{}]\", column.table, column.col_start.clone().unwrap_or_default())",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "own-colour-is-overwritten",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if plain => hyperlink_style(wb, style),",
-   "new": "(false, true) => hyperlink_style(wb, style),",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "typing-again-brings-the-look-back",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if plain => hyperlink_style(wb, style),",
-   "new": "(_, true) if plain => hyperlink_style(wb, style),",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "look-stays-without-the-formula",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) => remove_hyperlink_style(wb, style, inherited),",
-   "new": "(true, false) => style,",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "any-call-counts-as-a-link",
-   "file": "crates/engine/src/links.rs",
-   "old": "Expr::Call(name, args) if name == \"HYPERLINK\" => args.first(),",
-   "new": "Expr::Call(_, args) => args.first(),",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "constants-keep-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "    if !input.starts_with('=') {\n        style = crate::links::typed_style",
-   "new": "    if input.is_empty() {\n        style = crate::links::typed_style",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "clearing-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "    if !input.starts_with('=') {\n        style = crate::links::typed_style",
-   "new": "    if !input.starts_with('=') && !input.is_empty() {\n        style = crate::links::typed_style",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::a_total_row_adds_up_a_column_of_any_name"
    ]
   }
  ],
- "sha": "90c127711da85b31ac968d067c2045cb4627d79f",
- "name": "link-look"
+ "sha": "f50b438a8245f488e508fbf1be2c6a2c16597fef",
+ "name": "total-names"
 }
