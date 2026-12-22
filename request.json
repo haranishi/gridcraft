@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,79 +41,60 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "cmd::edit::tests"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "ref_edit"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "if !dest.is_full_rows() && !dest.is_full_cols() {\n                paint",
-   "new": "if false {\n                paint",
+   "file": "crates/ui-egui/src/dialogs/data.rs",
+   "old": "fields.push(Ref { key: \"formula1\", label: \"Source:\" });",
+   "new": "fields.push(Text { key: \"formula1\", label: \"Source:\" });",
    "expect": [
-    "the_format_painter_carries_merged_areas",
-    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells",
-    "painted_merges_replace_the_ones_they_meet",
-    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet",
-    "the_format_painter_repeats_overlapping_merges_of_a_damaged_file_once"
+    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells",
+    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks",
+    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
    ]
   },
   {
-   "name": "sticks-out",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "filter(|m| painted.contains_range(m) && !tables",
-   "new": "filter(|m| !tables",
+   "name": "no-equals-sign",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "s = if takes_formula(&d.name, key) { format!(\"={sel}\") } else { sel.clone() };",
+   "new": "s = sel.clone();",
    "expect": [
-    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells"
+    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
    ]
   },
   {
-   "name": "into-tables",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": " && !tables.iter().any(|t| t.intersects(m))",
-   "new": "",
+   "name": "selection-of-first-pick",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "dialog == \"dataValidation\"\n}",
+   "new": "dialog.is_empty()\n}",
    "expect": [
-    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
+    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks"
    ]
   },
   {
-   "name": "on-protected-sheets",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": ".filter(|sh| !sh.is_protected())",
-   "new": "",
+   "name": "no-first-focus",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "            super::show::take_first_focus(d, &r);",
+   "new": "            let _ = super::show::take_first_focus;",
    "expect": [
-    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
+    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
    ]
   },
   {
-   "name": "old-merges-stay",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "let keep = !m.intersection(&painted).is_some_and(|x| x.iter().any(|c| covered.contains(&c)));",
-   "new": "let keep = true;",
+   "name": "f4-without-equals",
+   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
+   "old": "Some(reference) if takes_formula(&d.name, key) =>",
+   "new": "Some(reference) if takes_formula(key, &d.name) =>",
    "expect": [
-    "painted_merges_replace_the_ones_they_meet"
-   ]
-  },
-  {
-   "name": "blocked-array-not-retried",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "for c in replaced {\n        cx.touch(dest_sheet, c);",
-   "new": "for _ in replaced {",
-   "expect": [
-    "painted_merges_replace_the_ones_they_meet"
-   ]
-  },
-  {
-   "name": "overlaps-repeated",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": " && fits(m))",
-   "new": ")",
-   "expect": [
-    "the_format_painter_repeats_overlapping_merges_of_a_damaged_file_once"
+    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
    ]
   }
  ],
- "sha": "590bc7d17bdf3c96af4b9b86178726ee7a4fd037",
- "name": "painter-merge"
+ "sha": "de543b6ecd5e601bca751dcc17db363e43f92fc4",
+ "name": "list-source"
 }
