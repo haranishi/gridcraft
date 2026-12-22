@@ -44,84 +44,109 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "a_table_without_rows",
-  "deleting_all_table_data",
-  "table_"
+  "link"
  ],
  "breaks": [
   {
-   "name": "only-with-a-total-row",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "t.totals_range().is_some_and(|r| deletes(r.start.row))",
-   "new": "t.totals_range().is_none_or(|r| deletes(r.start.row))",
+   "name": "own-underline-goes",
+   "file": "crates/engine/src/links.rs",
+   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
+   "new": "(true, false) =>",
    "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "only-exactly-its-rows",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "count >= body.height()",
-   "new": "count == body.height()",
-   "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
-   ]
-  },
-  {
-   "name": "not-with-the-total-row-gone",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "t.totals_range().is_some_and(|r| deletes(r.start.row))",
-   "new": "false",
-   "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
-   ]
-  },
-  {
-   "name": "not-for-cells",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "let keeps_row = !left && s.doc()",
-   "new": "let keeps_row = false && !left && s.doc()",
-   "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
-   ]
-  },
-  {
-   "name": "note-and-link-stay",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    sh.comments.retain(|c, _| !r.contains(*c));\n    sh.hyperlinks.retain(|c, _| !r.contains(*c));\n}\n\nfn delete_lines",
-   "new": "}\n\nfn delete_lines",
-   "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
-   ]
-  },
-  {
-   "name": "content-stays-in-cells",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "empty_cells(cx.sheet_mut(sheet)?, RangeRef::new(r.start, CellRef::new(r.start.row, r.end.col)));",
+   "name": "look-stays-without-the-formula",
+   "file": "crates/engine/src/links.rs",
+   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
    "new": "",
    "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "one-row-too-many",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            r.start.row += 1;\n",
+   "name": "own-colour-is-overwritten",
+   "file": "crates/engine/src/links.rs",
+   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
+   "new": "(false, true) =>",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "text-format-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "if fmt_is_text || !input.starts_with('=') {",
+   "new": "if !input.starts_with('=') {",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "clear-contents-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
    "new": "",
    "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "last-row-goes",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            if r.height() == 1 {\n",
-   "new": "            if false {\n",
+   "name": "number-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
+   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
    "expect": [
-    "tests::a_table_without_rows_keeps_a_blank_one"
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "boolean-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
+   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "text-as-given-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
+   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "array-neighbours-keep-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "fill-reuses-by-style",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "array-constant-reuses-by-style",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   }
  ],
- "sha": "25d32cb883707a66cce7a91b2b24d773ae6dd54e",
- "name": "empty-table"
+ "sha": "26a6f0959237638790e3e0942e1f51bb4b630db5",
+ "name": "link-look"
 }
