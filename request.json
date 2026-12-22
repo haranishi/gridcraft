@@ -43,91 +43,91 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "inserting_with_several"
+  "a_painted_format_unlocks"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
+   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "only-the-first-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
+   "new": "cols.iter().any(|c| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "no-room-made-by-the-areas-before",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in areas.iter().rev() {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in areas.iter().rev() {\n                let at = at + 0 * inserted;\n",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
+   "new": "rows.iter().any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "last-area-first",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in areas.iter().rev() {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in areas.iter() {\n                let at = at + 0 * inserted;\n",
+   "name": "lines-on-their-own",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
+   "new": "rows.iter().chain(&cols).any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "past-the-end",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                let count = count.min(limit.saturating_sub(at));\n",
-   "new": "                let count = count.min(limit);\n",
+   "name": "column-outranks-row",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
+   "new": "rows.iter().any(|r| cols.iter().any(|c| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1])))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "formulas-follow-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "name": "was-unlocked-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
+   "new": "rows.iter().any(|r| cols.iter().any(|c| !r.1.or(c.1).unwrap_or(default[1])))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "push-off-counts-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "name": "unformatted-always-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "(b.len() < all as usize).then_some((None, None))",
+   "new": "Some((None, None)).filter(|_| all > 0)",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "push-off-counts-areas-below",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "name": "unformatted-never-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "(b.len() < all as usize).then_some((None, None))",
+   "new": "(b.len() > all as usize).then_some((None, None))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "no-format-from-above",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
-   "new": "                edits.push",
+   "name": "default-always-locked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
+   "new": "[old.0, new.0].map(|_| true)",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   }
  ],
- "sha": "7b08103659c8d67e9e765d979130be1ebbe8f022",
- "name": "insert-areas"
+ "sha": "4f20a94cf9da84779cdff4d8c6145f51653906f1",
+ "name": "line-locks"
 }
