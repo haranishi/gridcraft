@@ -1,18 +1,18 @@
 {
- "group": "functions",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,82 +27,81 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-engine",
+  "--lib",
+  "personal_information"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - error)",
-   "new": "v - m)",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "            \"file.removePersonalInformation\",\n            \"Remove",
+   "new": "            \"file.notThere\",\n            \"Remove",
    "expect": [
-    "a_common_offset_does_not_change_deviations",
-    "equal_values_have_no_spread",
-    "variance_ignores_a_common_offset",
-    "groupby_variance_ignores_a_common_offset"
+    "remove_personal_information_is_set_toggled_and_undone",
+    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
    ]
   },
   {
-   "name": "rest-into-mean",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - error)",
-   "new": "v - (m + error))",
+   "name": "always-toggles",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "Some(Json::Bool(on)) => *on,",
+   "new": "Some(Json::Bool(_)) => !now,",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   },
   {
-   "name": "no-overflow-guard",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "if error.is_finite() { error } else { 0.0 }",
-   "new": "error",
+   "name": "wrong-type-toggles",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "Some(_) => return Err(bad(\"file.removePersonalInformation\", \"`on` must be true or false\")),",
+   "new": "Some(_) => !now,",
    "expect": [
-    "slope_survives_deviations_whose_sum_overflows"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   },
   {
-   "name": "pairs-one-pass-y",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "zip(deviations(y, my))",
-   "new": "zip(y.iter().map(|v| v - my))",
+   "name": "clears-the-open-workbook",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "            cx.wb.remove_personal_info = on;\n",
+   "new": "            cx.wb.remove_personal_info = on;\n            cx.wb.props.author.clear();\n",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
    ]
   },
   {
-   "name": "forecast-subtraction-loss-dropped",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": "let lost = (x - (run - back)) - (mx + back) - mean_error(&xs, mx);",
-   "new": "let lost = 0.0 * back - mean_error(&xs, mx);",
+   "name": "null-toggles",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "        None => !now,\n        Some(Json::Bool(on))",
+   "new": "        None | Some(Json::Null) => !now,\n        Some(Json::Bool(on))",
    "expect": [
-    "forecast_takes_a_point_far_from_the_data"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   },
   {
-   "name": "forecast-mean-error-dropped",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": " - mean_error(&xs, mx);",
-   "new": " - 0.0 * mean_error(&xs, mx);",
+   "name": "no-change-is-an-edit",
+   "file": "crates/engine/src/cmd/file.rs",
+   "old": "    if on != now {\n",
+   "new": "    if on != now || on {\n",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
-   ]
-  },
-  {
-   "name": "forecast-distance-by-value",
-   "file": "crates/functions/src/stat/regression.rs",
-   "old": "num_val(mean(&ys)? + slope * run + slope * lost)",
-   "new": "num_val(mean(&ys)? + slope * (xs.iter().map(|v| x - v).sum::<f64>() / xs.len() as f64) + 0.0 * lost)",
-   "expect": [
-    "forecast_takes_a_point_far_from_the_data"
+    "remove_personal_information_is_set_toggled_and_undone"
    ]
   }
  ],
- "sha": "0983fdb1c4030e99296825565a341a541105d1a5",
- "name": "centred-dev"
+ "sha": "28855db3f248e96add02172b66359022d4d948d5",
+ "name": "privacy-cmd"
 }
