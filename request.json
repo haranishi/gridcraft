@@ -1,26 +1,26 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
+   "gridcraft-xlsx"
   ],
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-model",
+   "gridcraft-xlsx",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -50,133 +50,104 @@
   "test",
   "--no-fail-fast",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-xlsx",
   "-p",
-  "gridcraft-model",
-  "--lib",
+  "gridcraft-ui-egui",
   "--",
-  "inserting_",
-  "structural_shifts"
+  "an_icon_"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "let icon = if sh.kind == ShapeKind::Icon {",
+   "new": "let icon = if false {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "only-the-first-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
+   "name": "every-rectangle-is-marked",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "let icon = if sh.kind == ShapeKind::Icon {",
+   "new": "let icon = if prst == \"rect\" {",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "no-room-made-by-the-areas-before",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
+   "name": "changed-text-ignored",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "icon_name(obj) == Some(text.as_str())",
+   "new": "icon_name(obj).is_some()",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "last-area-first",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
+   "name": "changed-outline-ignored",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "if rectangle && runs_only && icon_name",
+   "new": "if runs_only && icon_name",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "past-the-end",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                let count = count.min(limit.saturating_sub(at));\n",
-   "new": "                let count = count.min(limit);\n",
+   "name": "own-outline-ignored",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": " && sp.child(\"custGeom\").is_none()",
+   "new": "",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "formulas-follow-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "name": "line-break-ignored",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "if rectangle && runs_only && icon_name",
+   "new": "if rectangle && (runs_only || true) && icon_name",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "push-off-counts-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "name": "one-run-only",
+   "file": "crates/xlsx/src/drawing.rs",
+   "old": "let runs_only = tb.is_none_or(|tb| ",
+   "new": "let runs_only = tb.is_none_or(|tb| tb.kids(\"p\").all(|p| p.kids(\"r\").count() == 1) && ",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "an_icon_reopens_as_an_icon_unless_it_was_changed_elsewhere"
    ]
   },
   {
-   "name": "push-off-counts-areas-below",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "name": "name-hidden-without-artwork",
+   "file": "crates/ui-egui/src/chartview.rs",
+   "old": "                    label = false;\n                } else {\n                    // No artwork",
+   "new": "                } else {\n                    // No artwork",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "inserted_icons::an_icon_without_artwork_shows_its_name"
    ]
   },
   {
-   "name": "no-format-from-above",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
-   "new": "                edits.push",
+   "name": "nothing-without-artwork",
+   "file": "crates/ui-egui/src/chartview.rs",
+   "old": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                }\n            }\n            ShapeKind::Equation",
+   "new": "                    p.rect_stroke(r, 0.0, outline, StrokeKind::Inside);\n                    label = false;\n                }\n            }\n            ShapeKind::Equation",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "inserted_icons::an_icon_without_artwork_shows_its_name"
    ]
   },
   {
-   "name": "cells-move-for-one-row-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
+   "name": "no-rectangle-without-artwork",
+   "file": "crates/ui-egui/src/chartview.rs",
+   "old": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n                    p.rect_filled(r, 0.0, fill);\n",
+   "new": "                    // No artwork for this name: the rectangle with the name that a file has for it.\n",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-for-one-column-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
-   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
-   "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
-   ]
-  },
-  {
-   "name": "cells-move-once-per-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
-   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
-   "expect": [
-    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
-   ]
-  },
-  {
-   "name": "store-line-itself-stays",
-   "file": "crates/model/src/store.rs",
-   "old": "totals.partition_point(|&(at, _)| at <= line)",
-   "new": "totals.partition_point(|&(at, _)| at < line)",
-   "expect": [
-    "structural_shifts_match_per_cell_shifts"
+    "inserted_icons::an_icon_without_artwork_shows_its_name"
    ]
   }
  ],
- "sha": "db9aa8bc15bdb59e8d77d552d091d7d5369696d2",
- "name": "insert-areas"
+ "sha": "dbc70dbab7590667dbbfe714672264b9919abbc3",
+ "name": "icon-save"
 }
