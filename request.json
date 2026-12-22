@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,70 +41,71 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "ref_edit"
+  "gridcraft-engine",
+  "--lib",
+  "--",
+  "editing_a_long_number_shows_its_digits_and_keeps_general",
+  "the_edit_text_of_a_number_reads_back_as_the_same_number",
+  "editing_a_long_number_changes_neither_its_value_nor_its_format"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/dialogs/data.rs",
-   "old": "fields.push(Ref { key: \"formula1\", label: \"Source:\" });",
-   "new": "fields.push(Text { key: \"formula1\", label: \"Source:\" });",
+   "file": "crates/engine/src/display.rs",
+   "old": "    without_exponent(&text).unwrap_or(text)",
+   "new": "    let _ = without_exponent; text",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells",
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks",
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "editing_a_long_number_shows_its_digits_and_keeps_general",
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   },
   {
-   "name": "no-equals-sign",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "s = if takes_formula(&d.name, key) { format!(\"={sel}\") } else { sel.clone() };",
-   "new": "s = sel.clone();",
+   "name": "percent-gets-digits",
+   "file": "crates/engine/src/display.rs",
+   "old": "    if code.ends_with('%') || !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
+   "new": "    if false && !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
    "expect": [
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+    "editing_a_long_number_changes_neither_its_value_nor_its_format"
    ]
   },
   {
-   "name": "selection-of-first-pick",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "dialog == \"dataValidation\"\n}",
-   "new": "dialog.is_empty()\n}",
+   "name": "percent-last-section-only",
+   "file": "crates/engine/src/display.rs",
+   "old": "    if code.ends_with('%') || !matches!(",
+   "new": "    if !matches!(",
    "expect": [
-    "a_validation_rule_stays_on_its_cells_whatever_is_selected_before_the_source_picks"
+    "editing_a_long_number_changes_neither_its_value_nor_its_format"
    ]
   },
   {
-   "name": "no-first-focus",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "            super::show::take_first_focus(d, &r);",
-   "new": "            let _ = super::show::take_first_focus;",
+   "name": "limit-off-by-one",
+   "file": "crates/engine/src/display.rs",
+   "old": "const MAX_PLAIN_NUMBER_CHARS: usize = 21;",
+   "new": "const MAX_PLAIN_NUMBER_CHARS: usize = 20;",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone"
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   },
   {
-   "name": "f4-without-equals",
-   "file": "crates/ui-egui/src/dialogs/ref_edit.rs",
-   "old": "Some(reference) if takes_formula(&d.name, key) =>",
-   "new": "Some(reference) if takes_formula(key, &d.name) =>",
+   "name": "one-zero-too-few",
+   "file": "crates/engine/src/display.rs",
+   "old": "zeros(exp + 1 - digits.len() as i32)",
+   "new": "zeros(exp - digits.len() as i32)",
    "expect": [
-    "f4_and_the_collapse_button_work_in_the_validation_source_from_the_keyboard"
+    "editing_a_long_number_shows_its_digits_and_keeps_general",
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   },
   {
-   "name": "messages-take-the-focus",
-   "file": "crates/ui-egui/src/dialogs/show.rs",
-   "old": "if d.name != \"dataValidation\" || key == \"formula1\" {",
-   "new": "if d.name != key {",
+   "name": "sign-counted",
+   "file": "crates/engine/src/display.rs",
+   "old": "(plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
+   "new": "(sign.len() + plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
    "expect": [
-    "a_typed_validation_list_is_kept_as_typed_and_reopening_leaves_the_source_alone",
-    "a_validation_list_dragged_on_another_sheet_makes_the_rule_on_the_opening_cells"
+    "the_edit_text_of_a_number_reads_back_as_the_same_number"
    ]
   }
  ],
- "sha": "c25cd31ebfdde13a95efd2002735e62069e5e935",
- "name": "list-source"
+ "sha": "74ecb86e041ef6d73ea11de93f0992de5378b788",
+ "name": "long-number"
 }
