@@ -1,18 +1,18 @@
 {
- "group": "functions",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,79 +27,82 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-engine",
+  "--lib",
+  "calculation_options"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "&key_order(rf.cols, &sort, flat)",
-     "new": "&key_order(rf.cols, sort.get(..1).unwrap_or_default(), true)"
-    },
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "before: total < 0, by_value, flat }",
-     "new": "before: total < 0, by_value, flat: true }"
-    },
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "        1 => true,\n        _ => return Err(CellError::Value),",
-     "new": "        1 => true,\n        _ => false,"
-    }
-   ],
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = false;\n",
    "expect": [
-    "groupby_sorts_within_groups",
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels",
-    "groupby_rejects_bad_sort_lists_and_relationships"
+    "calculation_options_that_change_nothing_are_no_edit"
    ]
   },
   {
-   "name": "groups-in-key-order",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "Some((&x, &y)) => by(group_value(x), group_value(y)).then(x.cmp(&y)),",
-   "new": "Some((&x, &y)) => x.cmp(&y),",
+   "name": "never-an-edit",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = true;\n",
    "expect": [
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels"
+    "calculation_options_that_change_nothing_are_no_edit"
    ]
   },
   {
-   "name": "list-order-moves-the-levels",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "    if !flat {\n        order.sort_by_key",
-   "new": "    if !flat && listed.len() < 2 {\n        order.sort_by_key",
+   "name": "mode-only",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = c.mode == before.mode;\n",
    "expect": [
-    "groupby_sorts_within_groups"
+    "calculation_options_that_change_nothing_are_no_edit"
    ]
   },
   {
-   "name": "value-column-in-a-list",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "(1..=key_cols as u64).contains",
-   "new": "(1..=key_cols as u64 + 1).contains",
+   "name": "recalculation-dropped",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "    if unchanged && !recalc_all {\n",
+   "new": "    if unchanged {\n",
    "expect": [
-    "groupby_rejects_bad_sort_lists_and_relationships"
+    "calculation_options_recalculate_when_automatic_is_chosen_again",
+    "calculation_options_preserve_numeric_table_headers"
    ]
   },
   {
-   "name": "aggregate-for-only-children",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "is_some_and(|&n| n > 1)",
-   "new": "is_some_and(|&n| n > 0)",
+   "name": "new-values-dropped",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "    if unchanged && wb == *d.wb {\n",
+   "new": "    if unchanged {\n",
    "expect": [
-    "groupby_value_sort_calls_a_lambda_once_per_group"
+    "calculation_options_recalculate_when_automatic_is_chosen_again",
+    "calculation_options_preserve_numeric_table_headers"
+   ]
+  },
+  {
+   "name": "recalculation-always-an-edit",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "    if unchanged && wb == *d.wb {\n",
+   "new": "    if false {\n",
+   "expect": [
+    "calculation_options_that_change_nothing_are_no_edit"
    ]
   }
  ],
- "sha": "95a143ed9cb0e2441c30f30dabfe2a70a0d39078",
- "name": "group-sort"
+ "sha": "466659c6cc45548d3d6216cad2fd87f181a206b4",
+ "name": "calc-options"
 }
