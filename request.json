@@ -43,172 +43,91 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_range_that_is_not_text"
+  "a_range_on_another_sheet"
  ],
  "breaks": [
   {
    "name": "original",
    "file": "crates/engine/src/cmd.rs",
-   "old": "            Err(bad(key, format!(\"must be text such as",
-   "new": "            if true {\n                return Ok(None);\n            }\n            Err(bad(key, format!(\"must be text such as",
+   "old": "        if !same {\n",
+   "new": "        if !same && false {\n",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "range-not-checked",
+   "name": "number-ignored",
    "file": "crates/engine/src/cmd.rs",
-   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
-   "new": "str_param(p, \"range\").or(ref_param(p, \"cell\")?)",
+   "old": "            Some(Json::Number(n)) => n.as_u64().is_none_or(|i| named.is_some_and(|k| k as u64 == i)),\n",
+   "new": "            Some(Json::Number(_)) => true,\n",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "cell-not-checked",
+   "name": "name-ignored",
    "file": "crates/engine/src/cmd.rs",
-   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
-   "new": "ref_param(p, \"range\")?.or(str_param(p, \"cell\"))",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,\n",
+   "new": "",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "insert-not-checked",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "let r = match ref_param(p, key)?.or(",
-   "new": "let r = match str_param(p, key).or(",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "delete-not-checked",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "} else if let Some(t) = ref_param(p, key)?.or(",
-   "new": "} else if let Some(t) = str_param(p, key).or(",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "sizes-not-checked",
-   "file": "crates/engine/src/cmd/format/sizes.rs",
-   "old": "crate::cmd::ref_param(p, key)?",
-   "new": "crate::cmd::str_param(p, key)",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "group-not-checked",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "crate::cmd::ref_param(p, key)?",
-   "new": "str_param(p, key)",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "group-unreadable-text",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "crate::cmd::ref_param(p, key)?.map(|t| parse_lines(t).ok_or_else(|| bad(key, format!(\"not a range: {t}\")))).transpose()",
-   "new": "Ok(crate::cmd::ref_param(p, key)?.and_then(parse_lines))",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "totals-not-checked",
-   "file": "crates/engine/src/cmd/quick_analysis.rs",
-   "old": "match crate::cmd::ref_param(p, \"range\")? {",
-   "new": "match str_param(p, \"range\") {",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "advanced-filter-not-checked",
-   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
-   "old": "match crate::cmd::ref_param(p, \"range\")? {",
-   "new": "match str_param(p, \"range\") {",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "pivot-not-checked",
-   "file": "crates/engine/src/cmd/pivot/create.rs",
-   "old": "let given = [crate::cmd::ref_param(p, \"source\")?, ",
-   "new": "let given = [str_param(p, \"source\"), ",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "null-refused",
+   "name": "cell-ignored",
    "file": "crates/engine/src/cmd.rs",
-   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
-   "new": "        None => Ok(None),\n        Some(Json::String(t)) => Ok(Some(t)),",
+   "old": "[\"range\", \"cell\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
+   "new": "[\"range\"].into_iter().find_map(|key| Some((key, str_param(p, key)?)))",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "selection-not-checked",
-   "file": "crates/engine/src/cmd/edit/selection.rs",
-   "old": "ref_param(p, \"range\")?.or(ref_param(p, \"cell\")?)",
-   "new": "crate::cmd::str_param(p, \"range\").or_else(|| crate::cmd::str_param(p, \"cell\"))",
+   "name": "compared-as-text",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            Some(Json::String(n)) => d.wb.sheet_index(n) == named,",
+   "new": "            Some(Json::String(n)) => *n == name,",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "fill-source-not-checked",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "crate::cmd::ref_param(p, \"source\")?",
-   "new": "str_param(p, \"source\")",
+   "name": "unknown-prefix-accepted",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !same {\n",
+   "new": "        if !same && named.is_some() {\n",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "fill-source-unreadable-text",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "Some(t) => RangeRef::parse(t).ok_or_else(|| bad(\"source\", format!(\"not a range: {t}\")))?,",
-   "new": "Some(t) => RangeRef::parse(t).map_or_else(|| target_range(s, p), Ok)?,",
+   "name": "null-is-a-sheet",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "            _ => true,\n        };\n        if !same",
+   "new": "            _ => p.get(\"sheet\").is_none(),\n        };\n        if !same",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "tests::a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "recommended-pivot-not-checked",
-   "file": "crates/engine/src/cmd/pivot/create.rs",
-   "old": "crate::cmd::ref_param(p, \"source\")?.or(crate::cmd::ref_param(p, \"range\")?).filter",
-   "new": "str_param(p, \"source\").or_else(|| str_param(p, \"range\")).filter",
+   "name": "null-is-a-range",
+   "file": "crates/engine/src/cmd/data.rs",
+   "old": "p.get(\"range\").is_none_or(Json::is_null)",
+   "new": "p.get(\"range\").is_none()",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   },
   {
-   "name": "cols-unread-beside-rows",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "    let (rows, cols) = (lines(\"rows\")?, lines(\"cols\")?);\n",
-   "new": "    let (rows, cols) = (lines(\"rows\")?, lines(\"cols\").unwrap_or(None));\n",
+   "name": "null-is-a-range-to-sort",
+   "file": "crates/engine/src/cmd/data/sort.rs",
+   "old": "p.get(\"range\").is_none_or(Json::is_null)",
+   "new": "p.get(\"range\").is_none()",
    "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
-   ]
-  },
-  {
-   "name": "null-rows-on-another-sheet",
-   "file": "crates/engine/src/cmd/data/grouping.rs",
-   "old": "    let given = |key: &str| crate::cmd::ref_param(p, key).map(|lines| lines.is_some());\n",
-   "new": "    let given = |key: &str| crate::cmd::ref_param(p, key).map(|_| p.get(key).is_some());\n",
-   "expect": [
-    "a_range_that_is_not_text_does_not_stand_for_the_selection"
+    "a_range_on_another_sheet_than_the_named_one_is_refused"
    ]
   }
  ],
- "sha": "4d5f933b5b44a685dd4ac34fec9ee9d3dae10273",
- "name": "line-params"
+ "sha": "c6533aff757f2d70277f93b4a523d12dac633d81",
+ "name": "sheet-agree"
 }
