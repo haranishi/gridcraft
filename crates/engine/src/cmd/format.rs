@@ -1,6 +1,6 @@
 //! Formatting: Home › Font, Alignment, Number, Styles, Cells › Format.
 
-use gridcraft_core::{CellRef, RangeRef};
+use gridcraft_core::{CellRef, MAX_COLS, RangeRef};
 use gridcraft_model::{BorderLine, BorderStyle, Borders, Color, Fill, HAlign, NumFmt, Style, StyleId, Theme, Underline, VAlign, VertAlign};
 use serde_json::{Value as Json, json};
 
@@ -275,6 +275,11 @@ fn with(p: &Json, key: &str, v: Json) -> Json {
 
 /// Applies `f` to the style of every targeted cell (whole rows/columns set the line format too).
 pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> Result<Json> {
+    apply_style_changes(s, p, f).map(|_| Json::Null)
+}
+
+/// [`apply_style`], returning the formats it met with what became of them.
+fn apply_style_changes(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> Result<std::collections::HashMap<StyleId, StyleId>> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     let guarded = s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.is_some());
@@ -299,23 +304,43 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
             let full_rows = r.is_full_rows();
             let full_cols = r.is_full_cols();
             if full_rows || full_cols {
-                // Line formats.
-                let lines: Vec<u32> = if full_rows && !full_cols { (r.start.row..=r.end.row).collect() } else { (r.start.col..=r.end.col).collect() };
-                for line in lines {
-                    let cur = {
-                        let sh = cx.wb.sheet(sheet);
-                        let info = if full_rows && !full_cols { sh.and_then(|s| s.rows.get(&line)) } else { sh.and_then(|s| s.cols.get(&line)) };
-                        info.and_then(|i| i.style).unwrap_or_default()
-                    };
+                let by_rows = full_rows && !full_cols;
+                let Some(sh) = cx.wb.sheet(sheet) else { continue };
+                // The empty cells of a row without a format show the columns' formats. The row
+                // starts from that of the last column, which most of the others share.
+                let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };
+                let crossing = if by_rows { &sh.cols } else { &sh.rows };
+                let styles: std::collections::HashSet<StyleId> =
+                    crossing.values().filter_map(|i| i.style).chain([base, StyleId::default()]).collect();
+                // Some of these may turn out not to be shown by any cell.
+                let trial: std::collections::HashMap<_, _> = styles.into_iter().map(|st| (st, cx.wb.styles.derive(st, &f))).collect();
+                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);
+                // A cell that ends up with the row's new format needs none of its own, nor does one
+                // whose row looks the same afterwards. Changed permissions are refused below.
+                let flags = |st: StyleId| cx.wb.styles.get(st).protection;
+                let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);
+                let Some(sh) = cx.wb.sheet(sheet) else { continue };
+                // Existing cells in those lines, and the empty ones that show another line's format.
+                let mut cells: Vec<(CellRef, StyleId)> = sh.cells.iter_range(*r).map(|(c, x)| (c, x.style)).collect();
+                cells.extend(crossing_cells(sh, *r, differs)?);
+                // Line formats: (whether it is a row, its number). All cells are formatted through
+                // the columns, and through the rows whose format hides the columns'.
+                let mut lines: Vec<(bool, u32)> = if by_rows {
+                    (r.start.row..=r.end.row).map(|n| (true, n)).collect()
+                } else {
+                    (r.start.col..=r.end.col).map(|n| (false, n)).collect()
+                };
+                if full_rows && full_cols {
+                    lines.extend(sh.rows.iter().filter(|(_, i)| i.style.is_some()).map(|(n, _)| (true, *n)));
+                }
+                for (row, line) in lines {
+                    let cur = cx.wb.sheet(sheet).and_then(|sh| line_style(if row { &sh.rows } else { &sh.cols }, line)).unwrap_or(base);
                     let new = *cache.entry(cur).or_insert_with(|| cx.wb.styles.derive(cur, &f));
                     guard_flags!(cur, new);
                     let sh = cx.sheet_mut(sheet)?;
-                    let map = if full_rows && !full_cols { &mut sh.rows } else { &mut sh.cols };
+                    let map = if row { &mut sh.rows } else { &mut sh.cols };
                     map.entry(line).or_default().style = Some(new);
                 }
-                // Existing cells in those lines.
-                let cells: Vec<(CellRef, StyleId)> =
-                    cx.wb.sheet(sheet).map(|sh| sh.cells.iter_range(*r).map(|(c, x)| (c, x.style)).collect()).unwrap_or_default();
                 for (c, st) in &cells {
                     let new = *cache.entry(*st).or_insert_with(|| cx.wb.styles.derive(*st, &f));
                     guard_flags!(*st, new);
@@ -340,8 +365,32 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
                 }
             }
         }
-        Ok(Json::Null)
+        Ok(cache)
     })
+}
+
+fn line_style(lines: &std::collections::BTreeMap<u32, gridcraft_model::LineInfo>, n: u32) -> Option<StyleId> {
+    lines.get(&n)?.style
+}
+
+/// The empty cells of whole rows or columns that don't show the format of those lines, with the one
+/// they show: their row's, or else their column's. Only where `differs` says so for that format.
+fn crossing_cells(sh: &gridcraft_model::Sheet, r: RangeRef, differs: impl Fn(StyleId) -> bool) -> Result<Vec<(CellRef, StyleId)>> {
+    let (rows, cols): (Vec<u32>, Vec<u32>) = match (r.is_full_rows(), r.is_full_cols()) {
+        (true, true) => return Ok(Vec::new()),
+        (true, false) => (
+            (r.start.row..=r.end.row).filter(|n| line_style(&sh.rows, *n).is_none()).collect(),
+            (0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect(),
+        ),
+        _ => (sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect(), (r.start.col..=r.end.col).collect()),
+    };
+    let crossings = rows.iter().flat_map(|row| cols.iter().map(move |col| CellRef::new(*row, *col)));
+    let empty = crossings.filter(|c| sh.cells.get(*c).is_none());
+    let cells: Vec<_> = empty.map(|c| (c, sh.style_id(c))).take(4_000_001).collect();
+    if cells.len() > 4_000_000 {
+        return Err(bad("format", "selection too large to format cell by cell"));
+    }
+    Ok(cells)
 }
 
 /// The style of the active cell (what toggles read).
@@ -647,24 +696,24 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
     let base = serde_json::to_value(active_style(s)?).map_err(|e| EngineError::Other(e.to_string()))?;
     let merged = merge_json(base, &patch);
     let _: Style = serde_json::from_value(merged).map_err(|e| bad("home.formatCells", e.to_string()))?;
-    // The warning is for an edit that turns an effect on, not one that leaves it as it was.
-    let turned_on = std::cell::Cell::new(false);
-    apply_style(s, p, |st| {
+    let changed = apply_style_changes(s, p, |st| {
         if let Ok(cur) = serde_json::to_value(&*st)
             && let Ok(new) = serde_json::from_value::<Style>(merge_json(cur, &patch))
         {
-            let (old, now) = (&st.font, &new.font);
-            if (now.outline && !old.outline) || (now.shadow && !old.shadow) || (now.condense && !old.condense) || (now.extend && !old.extend) {
-                turned_on.set(true);
-            }
             *st = new;
         }
     })?;
+    // The warning is for an edit that turns an effect on, not one that leaves it as it was.
+    let styles = &s.doc()?.wb.styles;
+    let turned_on = changed.iter().any(|(old, new)| {
+        let (old, now) = (&styles.get(*old).font, &styles.get(*new).font);
+        (now.outline && !old.outline) || (now.shadow && !old.shadow) || (now.condense && !old.condense) || (now.extend && !old.extend)
+    });
     // A number format set here widens columns as the ribbon's do (observed: Excel 16.0).
     if patch.get("num_fmt").is_some() {
         widen_for_numbers(s, p)?;
     }
-    if turned_on.get() {
+    if turned_on {
         return Ok(json!({"warnings": [UNDRAWN_FONT_EFFECTS]}));
     }
     ok()
@@ -1233,13 +1282,15 @@ mod tests {
     fn format_cells_warns_that_font_effects_are_not_drawn() {
         let mut s = crate::Session::new();
         s.new_workbook();
-        let mut set = |font: Json| s.execute("home.formatCells", json!({"range": "A1", "style": {"font": font}})).unwrap();
-        for effect in ["outline", "shadow", "condense", "extend"] {
-            assert!(set(json!({effect: true}))["warnings"][0].is_string(), "{effect} on");
-            assert!(set(json!({effect: true})).get("warnings").is_none(), "{effect} already on");
-            assert!(set(json!({effect: false})).get("warnings").is_none(), "{effect} off");
+        let mut set = |range: &str, font: Json| s.execute("home.formatCells", json!({"range": range, "style": {"font": font}})).unwrap();
+        for range in ["A1", "B:B", "2:2"] {
+            for effect in ["outline", "shadow", "condense", "extend"] {
+                assert!(set(range, json!({effect: true}))["warnings"][0].is_string(), "{range}: {effect} on");
+                assert!(set(range, json!({effect: true})).get("warnings").is_none(), "{range}: {effect} already on");
+                assert!(set(range, json!({effect: false})).get("warnings").is_none(), "{range}: {effect} off");
+            }
         }
-        assert!(set(json!({"bold": true})).get("warnings").is_none());
+        assert!(set("A1", json!({"bold": true})).get("warnings").is_none());
     }
 
     #[test]
