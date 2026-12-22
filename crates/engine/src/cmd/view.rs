@@ -489,7 +489,7 @@ fn margins(s: &mut Session, p: &Json) -> Result<Json> {
 fn print_area(s: &mut Session, p: &Json) -> Result<Json> {
     const CMD: &str = "pageLayout.printArea";
     let clear = bool_param(p, "clear").unwrap_or(false);
-    let range = str_param(p, "range").or_else(|| str_param(p, "cell"));
+    let range = crate::cmd::ref_param(p, "range")?.or(crate::cmd::ref_param(p, "cell")?);
     let explicit_sheet = p.get("sheet").filter(|v| !v.is_null());
     if let Some(sheet) = explicit_sheet
         && !sheet.is_string()
