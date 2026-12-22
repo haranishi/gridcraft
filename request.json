@@ -5,12 +5,20 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -40,103 +48,135 @@
  ],
  "test": [
   "test",
+  "--no-fail-fast",
   "-p",
   "gridcraft-engine",
+  "-p",
+  "gridcraft-model",
   "--lib",
-  "values_pasted_into"
+  "--",
+  "inserting_",
+  "structural_shifts"
  ],
  "breaks": [
   {
-   "name": "paste-original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |_: &gridcraft_model::Sheet| Cell::default();",
+   "name": "original",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "paste-column-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.cols.get(&dest.col).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "name": "only-the-first-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "paste-row-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.rows.get(&dest.row).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
+   "name": "no-room-made-by-the-areas-before",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "paste-takes-the-source-place",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
-   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(sc), ..Cell::default() };",
+   "name": "last-area-first",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "fill-original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = if mode == FillMode::ValuesOnly { sh.cell(*t).map(|c| c.style).unwrap_or_default() } else { cell.style };",
+   "name": "past-the-end",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                let count = count.min(limit.saturating_sub(at));\n",
+   "new": "                let count = count.min(limit);\n",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "fill-brings-the-format",
-   "file": "crates/engine/src/fill.rs",
-   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
-   "new": "let style = cell.style;",
+   "name": "formulas-follow-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "paste-needless-record",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what != What::Comments && !untouched {",
-   "new": "if what != What::Comments {\n                        let _ = untouched;",
+   "name": "push-off-counts-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "fill-needless-record",
-   "file": "crates/engine/src/fill.rs",
-   "old": "if untouched || cell.is_blank()",
-   "new": "if (untouched && false) || cell.is_blank()",
+   "name": "push-off-counts-areas-below",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "pasted-format-dropped",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "let untouched = !formats && !new.has_content()",
-   "new": "let _ = formats;\n                    let untouched = !new.has_content()",
+   "name": "no-format-from-above",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
+   "new": "                edits.push",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "picture-kept",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && sh.cell(dest).is_none() && old_picture.is_none();",
-   "new": " && sh.cell(dest).is_none();",
+   "name": "cells-move-for-one-row-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
    "expect": [
-    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-for-one-column-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
+   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-once-per-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
+   "expect": [
+    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
+   ]
+  },
+  {
+   "name": "store-line-itself-stays",
+   "file": "crates/model/src/store.rs",
+   "old": "totals.partition_point(|&(at, _)| at <= line)",
+   "new": "totals.partition_point(|&(at, _)| at < line)",
+   "expect": [
+    "structural_shifts_match_per_cell_shifts"
    ]
   }
  ],
- "sha": "acdaae81184ea325d0355ccac7172a1ab796934e",
- "name": "values-format"
+ "sha": "3d91a2be83b6d7988bd7bd76932116f7111a62c0",
+ "name": "insert-areas"
 }
