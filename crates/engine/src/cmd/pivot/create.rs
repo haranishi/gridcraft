@@ -91,7 +91,8 @@ fn field_list(v: Option<&Json>) -> Vec<Json> {
 pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
     let d = s.doc()?;
     let active = d.wb.active_sheet();
-    let explicit = ["source", "range"].into_iter().filter_map(|key| str_param(p, key)).find(|text| !text.trim().is_empty());
+    let given = [crate::cmd::ref_param(p, "source")?, crate::cmd::ref_param(p, "range")?];
+    let explicit = given.into_iter().flatten().find(|text| !text.trim().is_empty());
     // Read and validate the source before editing the workbook.
     let (source, src) = if explicit.is_none()
         && let Some(inferred) = source_with_preceding_header(&d.wb, &d.selection)
