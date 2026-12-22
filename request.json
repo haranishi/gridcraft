@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "xlsx",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-xlsx"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-xlsx",
    "--all-targets",
    "--",
    "-D",
@@ -27,126 +27,63 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-xlsx",
   "--lib",
   "--",
-  "link"
+  "pivot_tables"
  ],
  "breaks": [
   {
-   "name": "own-underline-goes",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
-   "new": "(true, false) =>",
+   "name": "not-kept",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "        if !written.contains(&false) {\n",
+   "new": "        if written.len() < 9 {\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "look-stays-without-the-formula",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
-   "new": "",
+   "name": "too-large-counts-as-there",
+   "file": "crates/xlsx/src/pivot/write.rs",
+   "old": "    source(wb, pt, pivot_sheet).is_some()\n",
+   "new": "    resolve_source(wb, &pt.source, pivot_sheet, 0).is_some()\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "own-colour-is-overwritten",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
-   "new": "(false, true) =>",
+   "name": "not-told",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "            parts.source.tell(cx, &pt.name, name);\n",
+   "new": "            let _ = pt;\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "text-format-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "if fmt_is_text || !input.starts_with('=') {",
-   "new": "if !input.starts_with('=') {",
+   "name": "kept-and-modelled",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "        sheet.pivots.retain(|_| written.next() == Some(true));\n",
+   "new": "        let _ = written.next();\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   },
   {
-   "name": "clear-contents-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
-   "new": "",
+   "name": "names-not-read-yet",
+   "file": "crates/xlsx/src/read.rs",
+   "old": "    wb.names_mut().extend(defined);\n    // Every table and name that a PivotTable can get its data from has been read.\n    kept.pivots_without_source(&mut cx, &mut wb, pivot_parts);\n",
+   "new": "    kept.pivots_without_source(&mut cx, &mut wb, pivot_parts);\n    wb.names_mut().extend(defined);\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "number-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
-   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "boolean-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
-   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "text-as-given-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
-   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-neighbours-keep-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "fill-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-constant-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::passthrough_tests::pivot_tables_without_their_source_survive_a_save"
    ]
   }
  ],
- "sha": "97eba810bdde8aed3cf71ad93debeea2aaa937e8",
- "name": "link-look"
+ "sha": "4581fa42d3b65ca9f6aa1cd6f7e8a7e3da6fd0a1",
+ "name": "pivot-kept"
 }
