@@ -43,73 +43,55 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "whole_rows_and_columns_are_formatted"
+  "a_table_of_whole"
  ],
  "breaks": [
   {
-   "name": "crossing-cells-skipped",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                cells.extend(crossing_cells(sh, *r, base)?);\n",
-   "new": "                let _ = crossing_cells(sh, *r, base)?;\n",
+   "name": "original",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if false\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "row-starts-plain",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
-   "new": "let base = StyleId::default();",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_cols()\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "all-through-columns-only",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                if full_rows && full_cols {\n                    lines.extend(",
-   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.is_full_rows()\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "formatted-rows-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some()).map(|(n, _)| *n).collect()",
-   "new": "Vec::new()",
+   "name": "every-selection",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    if (r.is_full_cols() || r.is_full_rows())\n",
+   "new": "    if r.count() > 0\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   },
   {
-   "name": "formatted-columns-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "(0..MAX_COLS).filter(|n| line_style(&sh.cols, *n).unwrap_or_default() != base).collect()",
-   "new": "Vec::new()",
+   "name": "far-edges-only",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "        r = data;\n",
+   "new": "        r.end = data.end;\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "needless-records",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "if cx.wb.sheet(sheet).is_some_and(|sh| sh.style_id(*c) != new) {",
-   "new": "if cx.wb.sheet(sheet).is_some() {",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "no-limit",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "rows.len() * cols.len() > 4_000_000",
-   "new": "rows.len() * cols.len() > 5_000_000",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "a_table_of_whole_columns_or_rows_covers_their_data"
    ]
   }
  ],
- "sha": "0519f70d54ef00b1d44fd57f06c9177175749acb",
- "name": "line-cross"
+ "sha": "cd9246d3de5127ae7ea72cf7837fa873c99eee62",
+ "name": "subtotal-lines"
 }
