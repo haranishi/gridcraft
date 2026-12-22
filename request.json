@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,70 +41,40 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "--",
-  "_sheet",
-  "clear_rules"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "copy_outline"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd.rs",
-     "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet name or zero-based index: `{v}`\")));\n        }\n",
-     "new": ""
-    },
-    {
-     "file": "crates/engine/src/cmd/extra/chart.rs",
-     "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
-     "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,"
-    }
-   ],
+   "file": "crates/ui-egui/src/grid/selection.rs",
+   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
+   "new": "d.wb.active_sheet() == clip.sheet)",
    "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
    ]
   },
   {
-   "name": "only-numbers",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
-   "new": "        if v.is_number() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "name": "any-sheet",
+   "file": "crates/ui-egui/src/grid/selection.rs",
+   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
+   "new": "clip.live_sheet(&d.wb).is_some())",
    "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes"
+    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
    ]
   },
   {
-   "name": "null-refused",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
-   "new": "        {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "name": "fall-back-to-old-index",
+   "file": "crates/ui-egui/src/grid/selection.rs",
+   "old": "clip.live_sheet(&d.wb) == Some(d.wb.active_sheet()))",
+   "new": "clip.live_sheet(&d.wb).unwrap_or(clip.sheet) == d.wb.active_sheet())",
    "expect": [
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
-   ]
-  },
-  {
-   "name": "clear-rules-boolean",
-   "file": "crates/engine/src/cmd/insert/cond_format.rs",
-   "old": "let sheet = target_sheet(s, &named)?;",
-   "new": "let sheet = target_sheet(s, p)?;",
-   "expect": [
-    "clear_rules_preserves_disjoint_rules_and_retains_entire_sheet_clear"
-   ]
-  },
-  {
-   "name": "chart-move-text-only",
-   "file": "crates/engine/src/cmd/extra/chart.rs",
-   "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
-   "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,",
-   "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+    "the_copy_outline_stays_on_the_copied_sheet_when_the_tabs_change"
    ]
   }
  ],
- "sha": "11f1aa857a561fbd54e6700e7226022d044fe019",
- "name": "sheet-param"
+ "sha": "1a3dfd5c7824e50668c6e444ac0fe79f8e044ca5",
+ "name": "copy-outline"
 }
