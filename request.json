@@ -43,66 +43,69 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "calculation_options"
+  "cmd::edit::tests"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        cx.unchanged = *c == before;\n",
-   "new": "        cx.unchanged = false;\n",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        && splits_array(sh, src)\n",
+   "new": "        && false\n",
    "expect": [
-    "calculation_options_that_change_nothing_are_no_edit"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused",
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "never-an-edit",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        cx.unchanged = *c == before;\n",
-   "new": "        cx.unchanged = true;\n",
+   "name": "formula-cell-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "src.contains(c)",
    "expect": [
-    "calculation_options_that_change_nothing_are_no_edit"
+    "a_cut_of_part_of_a_legacy_array_is_refused",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "mode-only",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        cx.unchanged = *c == before;\n",
-   "new": "        cx.unchanged = c.mode == before.mode;\n",
+   "name": "blocked-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "new": "",
    "expect": [
-    "calculation_options_that_change_nothing_are_no_edit"
+    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
    ]
   },
   {
-   "name": "recalculation-dropped",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "    if unchanged && !recalc_all {\n",
-   "new": "    if unchanged {\n",
+   "name": "whole-array-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && !src.contains_range(&a)",
+   "new": "",
    "expect": [
-    "calculation_options_recalculate_when_automatic_is_chosen_again",
-    "calculation_options_preserve_numeric_table_headers"
+    "a_cut_that_holds_a_whole_legacy_array_moves_it",
+    "a_dragged_part_of_a_legacy_array_is_refused"
    ]
   },
   {
-   "name": "new-values-dropped",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "    if unchanged && wb == *d.wb {\n",
-   "new": "    if unchanged {\n",
+   "name": "clipboard-snapshot",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
+   "new": "src_wb.sheet(clip.sheet)\n        && splits",
    "expect": [
-    "calculation_options_recalculate_when_automatic_is_chosen_again",
-    "calculation_options_preserve_numeric_table_headers"
+    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
    ]
   },
   {
-   "name": "recalculation-always-an-edit",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "    if unchanged && wb == *d.wb {\n",
-   "new": "    if false {\n",
+   "name": "redo-dropped",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            d.redo = before.2;\n",
+   "new": "",
    "expect": [
-    "calculation_options_that_change_nothing_are_no_edit"
+    "a_cut_of_part_of_a_legacy_array_is_refused"
    ]
   }
  ],
- "sha": "466659c6cc45548d3d6216cad2fd87f181a206b4",
- "name": "calc-options"
+ "sha": "74e95d5bd38ee4d806c5e84a7ea4f32e5343a714",
+ "name": "array-cut"
 }
