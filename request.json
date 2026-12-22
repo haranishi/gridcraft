@@ -1,114 +1,26 @@
 {
- "group": "functions",
- "suites": [
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-functions"
-  ]
- ],
- "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-functions",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ]
- ],
+ "group": "engine",
+ "suites": [],
+ "checks": [],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-engine",
+  "--test",
+  "it",
+  "fill_carries_rules"
  ],
  "breaks": [
   {
-   "name": "original",
-   "edits": [
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "&key_order(rf.cols, &sort, flat)",
-     "new": "&key_order(rf.cols, sort.get(..1).unwrap_or_default(), true)"
-    },
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "before: total < 0, by_value, flat }",
-     "new": "before: total < 0, by_value, flat: true }"
-    },
-    {
-     "file": "crates/functions/src/dynamic.rs",
-     "old": "        1 => true,\n        _ => return Err(CellError::Value),",
-     "new": "        1 => true,\n        _ => false,"
-    }
-   ],
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();",
    "expect": [
-    "groupby_sorts_within_groups",
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels",
-    "groupby_rejects_bad_sort_lists_and_relationships"
-   ]
-  },
-  {
-   "name": "groups-in-key-order",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "Some((&x, &y)) => by(group_value(x), group_value(y)).then(x.cmp(&y)),",
-   "new": "Some((&x, &y)) => x.cmp(&y),",
-   "expect": [
-    "groupby_sort_by_value_orders_groups_by_their_total",
-    "groupby_sorts_three_key_levels"
-   ]
-  },
-  {
-   "name": "list-order-moves-the-levels",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "    if !flat {\n        order.sort_by_key",
-   "new": "    if !flat && listed.len() < 2 {\n        order.sort_by_key",
-   "expect": [
-    "groupby_sorts_within_groups"
-   ]
-  },
-  {
-   "name": "value-column-in-a-list",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "(1..=key_cols as u64).contains",
-   "new": "(1..=key_cols as u64 + 1).contains",
-   "expect": [
-    "groupby_rejects_bad_sort_lists_and_relationships"
-   ]
-  },
-  {
-   "name": "aggregate-for-only-children",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "is_some_and(|&n| n > 1)",
-   "new": "is_some_and(|&n| n > 0)",
-   "expect": [
-    "groupby_value_sort_calls_a_lambda_once_per_group"
-   ]
-  },
-  {
-   "name": "rows-in-line-order",
-   "file": "crates/functions/src/dynamic.rs",
-   "old": "        g.rows.sort_unstable();\n",
-   "new": "",
-   "expect": [
-    "groupby_subtotals_read_their_rows_in_source_order"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   }
  ],
- "sha": "bbefc406cafd790dc1ac88cde77de3a479544b3e",
- "name": "group-sort"
+ "sha": "438e41cf5bae48d26793f1a021425c0cb869984e",
+ "name": "fill-rules"
 }
