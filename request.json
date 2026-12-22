@@ -42,92 +42,97 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--lib",
-  "a_painted_format_unlocks"
+  "--test",
+  "it",
+  "fill_carries_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
-   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
+   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_widens_the_rule_it_starts_from",
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
+    "rows_a_filter_hides_do_not_get_the_rule",
+    "a_rule_on_part_of_the_source_repeats_with_the_source",
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "columns-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "cols.iter().any(|c| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]))",
+   "name": "values-only-carries",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
+   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_rule_follows_the_fills_that_carry_formats"
    ]
   },
   {
-   "name": "rows-only",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
+   "name": "hidden-rows-get-it",
+   "file": "crates/engine/src/fill.rs",
+   "old": "    let hidden = row_bands(skip_rows);",
+   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "rows_a_filter_hides_do_not_get_the_rule"
    ]
   },
   {
-   "name": "lines-on-their-own",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().chain(&cols).any(|r| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]))",
+   "name": "formula-not-rehosted",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();",
+   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "column-outranks-row",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| cols.iter().any(|c| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1])))",
+   "name": "off-sheet-formula-kept",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "errors(m) > errors(f)",
+   "new": "errors(m) > errors(f) + 9",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "was-unlocked-ignored",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "rows.iter().any(|r| cols.iter().any(|c| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1])))",
-   "new": "rows.iter().any(|r| cols.iter().any(|c| !r.1.or(c.1).unwrap_or(default[1])))",
+   "name": "ranges-not-joined",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    join_ranges(&mut wide);\n",
+   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_widens_the_rule_it_starts_from"
    ]
   },
   {
-   "name": "unformatted-always-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "(b.len() < all as usize).then_some((None, None))",
-   "new": "Some((None, None)).filter(|_| all > 0)",
+   "name": "error-name-in-a-text",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "        n\n    };\n    if formulas",
+   "new": "        let _: usize = n;\n        usize::from(f.contains(\"#REF!\"))\n    };\n    if formulas",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "unformatted-never-there",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "(b.len() < all as usize).then_some((None, None))",
-   "new": "(b.len() > all as usize).then_some((None, None))",
+   "name": "error-name-of-a-sheet",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "        n\n    };\n    if formulas",
+   "new": "        let _: usize = n;\n        f.matches(\"#REF!\").count()\n    };\n    if formulas",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   },
   {
-   "name": "default-always-locked",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
-   "new": "[old.0, new.0].map(|_| true)",
+   "name": "unreadable-counts-as-no-error",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "else { return usize::MAX };",
+   "new": "else { return 0 };",
    "expect": [
-    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
    ]
   }
  ],
- "sha": "4f20a94cf9da84779cdff4d8c6145f51653906f1",
- "name": "line-locks"
+ "sha": "8ede35c69f2e8bba89c1424bb1d3a45bf2404128",
+ "name": "fill-rules"
 }
