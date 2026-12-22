@@ -5,12 +5,28 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-formula"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-calc"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-formula",
+   "-p",
+   "gridcraft-calc",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -40,50 +56,101 @@
  ],
  "test": [
   "test",
+  "--no-fail-fast",
+  "-p",
+  "gridcraft-formula",
+  "-p",
+  "gridcraft-calc",
   "-p",
   "gridcraft-engine",
-  "--lib",
-  "personal_information"
+  "--",
+  "unquoted",
+  "stacking_a_span"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "            \"file.removePersonalInformation\",\n            \"Remove",
-   "new": "            \"file.notThere\",\n            \"Remove",
+   "edits": [
+    {
+     "file": "crates/formula/src/lexer.rs",
+     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
+    },
+    {
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
+    }
+   ],
    "expect": [
-    "remove_personal_information_is_set_toggled_and_undone",
-    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
    ]
   },
   {
-   "name": "always-toggles",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "*slot = bool_param(p, \"on\").unwrap_or(!*slot);",
-   "new": "*slot = !*slot;",
+   "name": "name-read-but-span-joined-to-a-row",
+   "edits": [
+    {
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
+    }
+   ],
    "expect": [
-    "remove_personal_information_is_set_toggled_and_undone"
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
    ]
   },
   {
-   "name": "wrong-type-toggles",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "!v.is_null() && !v.is_boolean()",
-   "new": "false && !v.is_null() && !v.is_boolean()",
+   "name": "a-space-in-a-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+   "new": "!c.is_ascii() && !c.is_control()",
    "expect": [
-    "remove_personal_information_is_set_toggled_and_undone"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
    ]
   },
   {
-   "name": "clears-the-open-workbook",
-   "file": "crates/engine/src/cmd/file.rs",
-   "old": "        Ok(json!({\"on\": *slot}))\n",
-   "new": "        let on = *slot;\n        cx.wb.props.author.clear();\n        Ok(json!({\"on\": on}))\n",
+   "name": "rest-of-an-external-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "if new_name {",
+   "new": "if new_name || starts_sheet_name(other) {",
    "expect": [
-    "a_save_leaves_out_the_author_only_while_personal_information_is_removed"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
+   ]
+  },
+  {
+   "name": "last-name-of-a-span",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
+   "new": "is_word_char(c)",
+   "expect": [
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
    ]
   }
  ],
- "sha": "f92a9b8b4aaa18819d36f8a531447c2da5947245",
- "name": "privacy-cmd"
+ "sha": "b2a2859d4638d0a3f3fcf00f461d5c34d7a9f758",
+ "name": "sheet-name"
 }
