@@ -1,26 +1,116 @@
 {
  "group": "engine",
- "suites": [],
- "checks": [],
+ "suites": [
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
+  ]
+ ],
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
+  ]
+ ],
  "test": [
   "test",
   "-p",
   "gridcraft-engine",
   "--lib",
   "--",
-  "an_array_parameter_takes_nothing_else"
+  "a_protected_sheet_keeps_its_tables"
  ],
  "breaks": [
   {
-   "name": "read-after-installing",
-   "file": "crates/engine/src/cmd/data/filter.rs",
-   "old": "    // Read first: installing a filter is a change of its own.\n    let listed = list_param(p, \"data.filterBy\", \"values\")?;\n    let Some(sh) = s.doc()?.wb.sheet(sheet) else { return Err(EngineError::NoDocument) };\n    let af = match &sh.autofilter {\n        Some(a) => a.clone(),\n        None => {\n            install_filter(s, &json!({}))?;\n            s.doc()?.wb.sheet(sheet).and_then(|sh| sh.autofilter.clone()).ok_or_else(|| EngineError::Other(\"no filter\".into()))?\n        }\n    };\n",
-   "new": "    let Some(sh) = s.doc()?.wb.sheet(sheet) else { return Err(EngineError::NoDocument) };\n    let af = match &sh.autofilter {\n        Some(a) => a.clone(),\n        None => {\n            install_filter(s, &json!({}))?;\n            s.doc()?.wb.sheet(sheet).and_then(|sh| sh.autofilter.clone()).ok_or_else(|| EngineError::Other(\"no filter\".into()))?\n        }\n    };\n    // Read first: installing a filter is a change of its own.\n    let listed = list_param(p, \"data.filterBy\", \"values\")?;\n",
+   "name": "insert-goes-through",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, sheet, \"Changing tables\", |_| false)?;\n",
+   "new": "",
    "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "header-goes-through",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "        \"header\" => crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?,\n",
+   "new": "        \"header\" => {}\n",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "looks-go-through",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?,\n",
+   "new": "        _ => {}\n",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "looks-always-refused",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?,\n",
+   "new": "        _ => crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |_| false)?,\n",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "style-goes-through",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Formatting cells\", |p| p.format_cells)?;\n    let style",
+   "new": "    let style",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "convert-goes-through",
+   "file": "crates/engine/src/cmd/insert/table.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?;\n    edit(s, |cx| {\n        let Some(t) = cx.wb.sheet(si)",
+   "new": "    edit(s, |cx| {\n        let Some(t) = cx.wb.sheet(si)",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
+   ]
+  },
+  {
+   "name": "resize-goes-through",
+   "file": "crates/engine/src/cmd/extra/data.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Changing tables\", |_| false)?;\n",
+   "new": "",
+   "expect": [
+    "tests::a_protected_sheet_keeps_its_tables"
    ]
   }
  ],
- "sha": "7c9f4c1a66f8540d9682bc412154f13cdae922ff",
- "name": "list-params"
+ "sha": "fee6dc1cd870b49015e5009e2204eaf874bc2ff1",
+ "name": "table-guard"
 }
