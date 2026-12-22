@@ -1,126 +1,26 @@
 {
  "group": "engine",
- "suites": [
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-engine"
-  ]
- ],
- "checks": [
-  [
-   "clippy",
-   "-p",
-   "gridcraft-engine",
-   "--all-targets",
-   "--",
-   "-D",
-   "warnings"
-  ],
-  [
-   "fmt",
-   "--all",
-   "--",
-   "--check"
-  ],
-  [
-   "xtask",
-   "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
-  ]
- ],
+ "suites": [],
+ "checks": [],
  "test": [
   "test",
   "-p",
   "gridcraft-engine",
   "--lib",
   "--",
-  "pivot"
+  "an_array_parameter_takes_nothing_else"
  ],
  "breaks": [
   {
-   "name": "cells-shift-without-it",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    super::pivot::shift_reports(sh, e);\n",
-   "new": "",
+   "name": "passed-over",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        Some(_) => Err(bad(cmd, format!(\"`{key}` must be an array\"))),\n",
+   "new": "        Some(_) if cmd.is_empty() => Err(bad(cmd, key)),\n        Some(_) => Ok(None),\n",
    "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "cut-moves-without-it",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "other-sheet-without-it",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "anchor-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.anchor = shift(pt.anchor);\n",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "area-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "    pt.last_range = pt.last_range.map(|r| RangeRef::new(shift(r.start), shift(r.end)));\n",
-   "new": "",
-   "expect": [
-    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "source-of-the-old-sheet",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "pt.source = pv::range_text(&sh.name, range);",
-   "new": "let _ = pv::range_text(&sh.name, range);",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "name-taken-there",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "            pt.name = next_pivot_name(wb);\n",
-   "new": "            let _ = next_pivot_name(wb);\n",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
-   ]
-  },
-  {
-   "name": "chart-link-stays",
-   "file": "crates/engine/src/cmd/pivot/moves.rs",
-   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
-   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
-   "expect": [
-    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   }
  ],
- "sha": "fe6c2519f4784bf4ea44517e4911e75384db4be3",
- "name": "pivot-move"
+ "sha": "65fe5c70878469d15d70e6175de0bf51538dac0c",
+ "name": "list-params"
 }
