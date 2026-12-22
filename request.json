@@ -1,18 +1,26 @@
 {
- "group": "xlsx",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
+   "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-xlsx",
+   "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -27,63 +35,62 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
-  "--lib"
+  "gridcraft-engine",
+  "--lib",
+  "one_copied_cell"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "            \"br\" => \"\\n\",\n",
-   "new": "",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    text.shrink_to_fit();\n",
    "expect": [
-    "a_line_break_in_a_paragraph_starts_a_new_line",
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "mixed-maths-skips-them",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "        } else if e.name == \"br\" {\n            append(\"\\n\", out);\n",
-   "new": "",
+   "name": "every-range",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if text.len() > 1 {",
    "expect": [
-    "fallback_uses_one_alternative_and_ignores_properties"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "title-of-the-newer-charts-skips-them",
-   "file": "crates/xlsx/src/chartex.rs",
-   "old": "filter(|t| t.kids(\"p\").any(|p| p.child(\"br\").is_some()))",
-   "new": "filter(|_| false)",
+   "name": "empty-cell-copies-nothing",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "if range.is_single() && text.len() > 1 {",
+   "new": "if range.is_single() {",
    "expect": [
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   },
   {
-   "name": "a-space-instead",
-   "file": "crates/xlsx/src/drawing.rs",
-   "old": "            \"br\" => \"\\n\",\n",
-   "new": "            \"br\" => \" \",\n",
+   "name": "line-breaks-inside-go-too",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "    if range.is_single() && text.len() > 1 {\n        text.pop();\n    }\n",
+   "new": "    if range.is_single() && text.len() > 1 {\n        text = text.replace('\\n', \"\");\n    }\n",
    "expect": [
-    "a_line_break_in_a_paragraph_starts_a_new_line",
-    "titles_keep_the_line_breaks_in_a_paragraph"
-   ]
-  },
-  {
-   "name": "title-of-the-newer-charts-loses-its-fields",
-   "file": "crates/xlsx/src/chartex.rs",
-   "old": "title: broken.map(math_body_text).or(dc.title),",
-   "new": "title: broken.map(body_text).or(dc.title),",
-   "expect": [
-    "titles_keep_the_line_breaks_in_a_paragraph"
+    "tests::one_copied_cell_has_no_line_break_after_its_text"
    ]
   }
  ],
- "sha": "810cdc5febce6c27df89d1c06a989c1c0bbfb8aa",
- "name": "line-breaks"
+ "sha": "f79e264e08f52c78b505b821769bc9ca77c066af",
+ "name": "copy-one-cell"
 }
