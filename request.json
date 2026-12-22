@@ -1,12 +1,41 @@
 {
  "group": "engine",
- "suites": [],
+ "suites": [
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
+  ]
+ ],
  "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
   [
    "fmt",
    "--all",
    "--",
    "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
@@ -14,19 +43,37 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "renamed"
+  "calculation_options_that_change_nothing_are_no_edit"
  ],
  "breaks": [
   {
-   "name": "rules-without-their-cell",
-   "file": "crates/model/src/workbook.rs",
-   "old": "|cell, t: &mut String| rewrite_text(t, &|e| in_cell(cell, e))",
-   "new": "|_: Option<gridcraft_core::CellRef>, t: &mut String| rewrite_text(t, &|e| in_cell(None, e))",
+   "name": "original",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = false;\n",
    "expect": [
-    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
+    "calculation_options_that_change_nothing_are_no_edit"
+   ]
+  },
+  {
+   "name": "never-an-edit",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = true;\n",
+   "expect": [
+    "calculation_options_that_change_nothing_are_no_edit"
+   ]
+  },
+  {
+   "name": "mode-only",
+   "file": "crates/engine/src/cmd/formulas.rs",
+   "old": "        cx.unchanged = *c == before;\n",
+   "new": "        cx.unchanged = c.mode == before.mode;\n",
+   "expect": [
+    "calculation_options_that_change_nothing_are_no_edit"
    ]
   }
  ],
- "sha": "fc728bceb549e93fbf6540aa089253d1f6d39209",
- "name": "table-column"
+ "sha": "1fcc0389a30832da16cfcb275c7fc8d77a58af62",
+ "name": "calc-options"
 }
