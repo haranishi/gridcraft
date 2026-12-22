@@ -1,0 +1,80 @@
+{
+ "group": "functions",
+ "suites": [
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-functions"
+  ]
+ ],
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-functions",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ]
+ ],
+ "test": [
+  "test",
+  "-p",
+  "gridcraft-functions",
+  "--lib",
+  "financial"
+ ],
+ "breaks": [
+  {
+   "name": "actual-days-always",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
+   "new": "coup_daysnc(sys, &c, settle, freq, basis)?",
+   "expect": [
+    "bond_days_to_the_next_coupon_complete_the_period",
+    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+   ]
+  },
+  {
+   "name": "rest-of-period-always",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
+   "new": "e - a",
+   "expect": [
+    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+   ]
+  },
+  {
+   "name": "actual-days-late-with-coupons-to-come",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "if c.num == 1.0 && a >= e {",
+   "new": "if a >= e {",
+   "expect": [
+    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+   ]
+  },
+  {
+   "name": "clamped-at-zero",
+   "file": "crates/functions/src/financial/securities.rs",
+   "old": "if c.num == 1.0 && a >= e { coup_daysnc(sys, &c, settle, freq, basis)? } else { e - a }",
+   "new": "(e - a).max(0.0)",
+   "expect": [
+    "bond_settling_late_in_a_long_coupon_period_stays_continuous"
+   ]
+  }
+ ],
+ "sha": "a6729924914f4bcb2cff72edbd77bcf9dfc9b517",
+ "name": "coupon-days"
+}

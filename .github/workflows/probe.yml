@@ -1,0 +1,73 @@
+# Runs one crate's tests for a commit of this fork: the suite, the lint checks, and the same tests against deliberately
+# broken variants of the change (they must fail). Only for branches of this fork; no part of any pull request.
+name: probe
+on:
+  push:
+    branches: ['try/probe']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [test, lint]
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_NET_RETRY: 10
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: probe
+          persist-credentials: false
+      - id: req
+        run: python3 probe/probe.py outputs >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.req.outputs.sha }}
+          path: code
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Merge the latest main
+        working-directory: code
+        run: |
+          git fetch -q https://github.com/storytold/gridcraft.git main
+          git -c user.name=probe -c user.email=probe@localhost merge --no-edit FETCH_HEAD
+          echo "PROBE|merged onto|$(git rev-parse --short FETCH_HEAD)"
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
+      - name: Toolchain
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
+          rustup default 1.100.0
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            code/target
+          key: probe-${{ matrix.part }}-${{ steps.req.outputs.group }}-${{ hashFiles('code/Cargo.lock') }}
+      - name: Suite and checks
+        working-directory: code
+        run: python3 ../probe/probe.py ${{ matrix.part }}
+      - if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            code/target
+          key: probe-${{ matrix.part }}-${{ steps.req.outputs.group }}-${{ hashFiles('code/Cargo.lock') }}
+      - name: Broken variants must be noticed
+        if: always() && matrix.part == 'test'
+        working-directory: code
+        run: python3 ../probe/probe.py breaks
