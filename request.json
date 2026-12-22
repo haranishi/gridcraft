@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -27,107 +27,109 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "inserting_with_several"
+  "gridcraft-functions",
+  "--lib"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - m)",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_common_offset_does_not_change_deviations",
+    "equal_values_have_no_spread",
+    "variance_ignores_a_common_offset",
+    "groupby_variance_ignores_a_common_offset"
    ]
   },
   {
-   "name": "only-the-first-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
-   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
+   "name": "rest-into-mean",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - (m + error))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "no-room-made-by-the-areas-before",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in areas.iter().rev() {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in areas.iter().rev() {\n                let at = at + 0 * inserted;\n",
+   "name": "no-overflow-guard",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "if error.is_finite() { error } else { 0.0 }",
+   "new": "error",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "slope_survives_deviations_whose_sum_overflows"
    ]
   },
   {
-   "name": "last-area-first",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            for &(at, count) in areas.iter().rev() {\n                let at = at + inserted;\n",
-   "new": "            for &(at, count) in areas.iter() {\n                let at = at + 0 * inserted;\n",
+   "name": "pairs-one-pass-y",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "zip(deviations(y, my))",
+   "new": "zip(y.iter().map(|v| v - my))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "past-the-end",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                let count = count.min(limit.saturating_sub(at));\n",
-   "new": "                let count = count.min(limit);\n",
+   "name": "forecast-level-line-overflows",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "if slope == 0.0 {\n        // The distance",
+   "new": "if slope == 0.0 && xs.is_empty() {\n        // The distance",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "forecast_takes_a_point_far_from_the_data"
    ]
   },
   {
-   "name": "formulas-follow-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
-   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "name": "mean-lost-beside-large-values",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "let error = (sum + lost) / x.len() as f64;",
+   "new": "let error = (sum + 0.0 * lost) / x.len() as f64;",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "forecast_takes_a_point_far_from_the_data"
    ]
   },
   {
-   "name": "push-off-counts-one-area",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "name": "forecast-subtraction-loss-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "slope * (lost - mean_error(&xs, mx))",
+   "new": "slope * (0.0 * lost - mean_error(&xs, mx))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "forecast_takes_a_point_far_from_the_data"
    ]
   },
   {
-   "name": "push-off-counts-areas-below",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
-   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "name": "forecast-mean-error-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "slope * (lost - mean_error(&xs, mx))",
+   "new": "slope * (lost - 0.0 * mean_error(&xs, mx))",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "a_common_offset_does_not_change_deviations"
    ]
   },
   {
-   "name": "no-format-from-above",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
-   "new": "                edits.push",
+   "name": "forecast-product-rounded",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "slope.mul_add(run, my)",
+   "new": "(my + slope * run)",
    "expect": [
-    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  },
+  {
+   "name": "forecast-response-mean-error-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": " + level)\n}",
+   "new": " + 0.0 * level)\n}",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
    ]
   }
  ],
- "sha": "81a30f6bdf010b9896db380514a0ab33de8342fe",
- "name": "insert-areas"
+ "sha": "7a4d45e5f7b75adb6baea3c6420763517df21f0c",
+ "name": "centred-dev"
 }
