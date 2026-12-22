@@ -43,64 +43,92 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "a_rule_checks_the_text"
+  "sparklines"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    let v = if wb.styles.get(wb.sheet(sheet)?.style_id(at)).num_fmt.as_str() == \"@\" {\n        Value::text(input)\n    } else {\n        gridcraft_core::parse::parse_input(input, wb.date_system).value\n    };\n    check_value(wb, sheet, at, v, input)\n",
-   "new": "    let v = gridcraft_core::parse::parse_input(input, wb.date_system).value;\n    check_value(wb, sheet, at, v, input)\n",
+   "name": "original-cut",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "    place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n",
+   "new": "    if false {\n        place_moved_sparklines(cx, (from, to), src, at, sparklines)?;\n    }\n",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells",
+    "a_cut_leaves_the_sparklines_of_locked_cells"
    ]
   },
   {
-   "name": "apostrophe-counts",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "let text = if let Value::Text(t) = &v { t.as_ref() } else { input };",
-   "new": "let text = input;",
+   "name": "original-delete-cells",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        None => false,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
+   "new": "        None => true,\n    });\n    if let Some(pa) = sh.print.print_area {\n        sh.print.print_area = map_range(pa, e);\n",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "apostrophe-counts-in-a-list",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "any(|x| x.eq_ignore_ascii_case(text)),\n        ValidationKind::Custom",
-   "new": "any(|x| x.eq_ignore_ascii_case(input)),\n        ValidationKind::Custom",
+   "name": "copied-not-moved",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "for (sheet, range) in [(from, src), (to, block)] {",
+   "new": "for (sheet, range) in [(to, block)] {",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "apostrophe-counts-in-the-length",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "let n = text.chars().count() as f64;",
-   "new": "let n = input.chars().count() as f64;",
+   "name": "lands-on-top",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "for (sheet, range) in [(from, src), (to, block)] {",
+   "new": "for (sheet, range) in [(from, src)] {",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "number-in-a-text-cell-refused",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "_ => match gridcraft_core::parse::parse_input(input, wb.date_system).value.as_f64() {",
-   "new": "_ => match v.as_f64() {",
+   "name": "sheet-not-named",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        sparklines.iter_mut().map(|sp| &mut sp.source).for_each(name);\n",
+   "new": "",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells"
    ]
   },
   {
-   "name": "circles-type-the-text-again",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "Some(cell) if cell.formula.is_none() => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
-   "new": "Some(cell) if cell.formula.is_none() && false => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
+   "name": "groups-mixed",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": ".for_each(|g| g.id += free);",
+   "new": ".for_each(|g| g.id += free.min(0));",
    "expect": [
-    "a_rule_checks_the_text_that_a_code_is_kept_as"
+    "sparklines_go_with_their_cells"
+   ]
+  },
+  {
+   "name": "locked-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            let _ = cx.require_cell_editable(sheet, sp.cell);\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "locked-source-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            if range == block {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
+   ]
+  },
+  {
+   "name": "locked-destination-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            cx.require_cell_editable(sheet, sp.cell)?;\n",
+   "new": "            if range == src {\n                cx.require_cell_editable(sheet, sp.cell)?;\n            }\n",
+   "expect": [
+    "a_cut_leaves_the_sparklines_of_locked_cells"
    ]
   }
  ],
- "sha": "0630c4ab8ca1d3cb213f1d10131fc4d0be97ace4",
- "name": "typed-text"
+ "sha": "db7545e4dc9f23e9cc366e04e8891d486555fdef",
+ "name": "spark-move"
 }
