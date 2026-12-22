@@ -44,73 +44,64 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "a_filter_hides_the_same_rows"
+  "print"
  ],
  "breaks": [
   {
-   "name": "rows-stay",
+   "name": "breaks-stay",
    "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    shift_filtered_rows(sh, e);\n",
+   "old": "    *breaks = breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(|line| (1..end).contains(line)).collect();\n",
+   "new": "    let _ = end;\n",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "deleted-line-loses-its-break",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(",
+   "new": "breaks.iter().filter_map(|line| map_line(*line)).filter(",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "break-above-the-first-line",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "(1..end).contains(line)",
+   "new": "(0..end).contains(line)",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "break-past-the-sheet",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "(1..end).contains(line)",
+   "new": "{ let _ = end; *line > 0 }",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "two-breaks-on-one-line",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    breaks.dedup();\n",
    "new": "",
    "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
    ]
   },
   {
-   "name": "tables-left-out",
+   "name": "rows-for-columns",
    "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    for list in sheet.chain(tables) {",
-   "new": "    drop(tables);\n    for list in sheet {",
+   "old": "let (breaks, end) = if axis == Axis::Rows {",
+   "new": "let (breaks, end) = if axis != Axis::Rows {",
    "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
-   ]
-  },
-  {
-   "name": "list-left-out",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    for list in sheet.chain(tables) {",
-   "new": "    drop(sheet);\n    for list in tables {",
-   "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
-   ]
-  },
-  {
-   "name": "old-rows-stay-hidden",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        sh.rows.entry(*from).or_default().hidden = false;\n",
-   "new": "        let _ = from;\n",
-   "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
-   ]
-  },
-  {
-   "name": "shown-instead-of-moved",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        sh.rows.entry(to).or_default().hidden = true;\n",
-   "new": "        let _ = to;\n",
-   "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
-   ]
-  },
-  {
-   "name": "every-hidden-row",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "sh.rows.range(list.start.row..=list.end.row).filter(",
-   "new": "sh.rows.range(list.start.row..).filter(",
-   "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
-   ]
-  },
-  {
-   "name": "only-the-moved-list",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    for list in sheet.chain(tables) {",
-   "new": "    for list in sheet.chain(tables).filter(|r| map_range(*r, e) != Some(*r)) {",
-   "expect": [
-    "tests::a_filter_hides_the_same_rows_after_cells_shift"
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
    ]
   }
  ],
- "sha": "a6cf12d7da87b8664f07230706934b28531fb88f",
- "name": "filter-rows"
+ "sha": "de5056e42129a2295e8a26b5213ba17ebac2cbe4",
+ "name": "page-breaks"
 }
