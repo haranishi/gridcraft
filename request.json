@@ -43,78 +43,108 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "cmd::edit::tests"
+  "--",
+  "cmd::edit::tests",
+  "merging_over_a_spill"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "        && splits_array(sh, src)\n",
-   "new": "        && false\n",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "if !dest.is_full_rows() && !dest.is_full_cols() {\n                paint",
+   "new": "if false {\n                paint",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused",
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted",
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "the_format_painter_carries_merged_areas",
+    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells",
+    "painted_merges_replace_the_ones_they_meet",
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet",
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list",
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "formula-cell-only",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "(src.contains(c) || sh.spill_ranges.contains_key(&c))",
-   "new": "src.contains(c)",
+   "name": "sticks-out",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "filter(|m| painted.contains_range(m) && !tables",
+   "new": "filter(|m| !tables",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused",
-    "a_dragged_part_of_a_legacy_array_is_refused"
+    "the_format_painter_leaves_out_merges_that_would_stick_out_of_the_painted_cells"
    ]
   },
   {
-   "name": "blocked-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && (src.contains(c) || sh.spill_ranges.contains_key(&c))",
+   "name": "into-tables",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": " && !tables.iter().any(|t| t.intersects(m))",
    "new": "",
    "expect": [
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
    ]
   },
   {
-   "name": "whole-array-too",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": " && !src.contains_range(&a)",
+   "name": "on-protected-sheets",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": ".filter(|sh| !sh.is_protected())",
    "new": "",
    "expect": [
-    "a_cut_that_holds_a_whole_legacy_array_moves_it",
-    "a_dragged_part_of_a_legacy_array_is_refused"
+    "the_format_painter_merges_nothing_in_a_table_or_on_a_protected_sheet"
    ]
   },
   {
-   "name": "clipboard-snapshot",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "live_src.and_then(|i| s.doc().ok()?.wb.sheet(i))\n        && splits",
-   "new": "src_wb.sheet(clip.sheet)\n        && splits",
+   "name": "old-merges-stay",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "!x.iter().any(|c| covered.contains(&c))",
+   "new": "true",
    "expect": [
-    "a_cut_checks_the_arrays_the_sheet_holds_when_it_is_pasted"
+    "painted_merges_replace_the_ones_they_meet",
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "redo-dropped",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "            d.redo = before.2;\n",
+   "name": "arrays-not-evaluated",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    super::format::merging_changed(cx, dest_sheet, &[changed]);\n",
    "new": "",
    "expect": [
-    "a_cut_of_part_of_a_legacy_array_is_refused"
+    "painted_merges_block_and_free_arrays"
    ]
   },
   {
-   "name": "only-the-used-part-of-a-column",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "&& splits_array(sh, src)",
-   "new": "&& splits_array(sh, clip.range)",
+   "name": "overlaps-repeated",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "m.iter().all(|c| taken.insert(c))",
+   "new": "m.iter().all(|c| taken.insert(c) || !src.contains(CellRef::new(u32::MAX, 0)))",
    "expect": [
-    "the_value_in_the_way_of_a_legacy_array_can_be_cut"
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list"
+   ]
+  },
+  {
+   "name": "replaced-merges-not-counted",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "changed = changed.union(m);",
+   "new": "let _ = m;",
+   "expect": [
+    "painted_merges_block_and_free_arrays"
+   ]
+  },
+  {
+   "name": "merge-command-without-arrays",
+   "file": "crates/engine/src/cmd/format.rs",
+   "old": "        merging_changed(cx, sheet, &areas);\n",
+   "new": "",
+   "expect": [
+    "merging_over_a_spill_blocks_it_and_unmerging_unblocks_it"
+   ]
+  },
+  {
+   "name": "damaged-destination-changed",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "    if !sh.merges.iter().filter_map(|m| m.intersection(&painted)).all(fits) {\n        return Ok(());\n    }\n",
+   "new": "    let _ = sh.merges.iter().filter_map(|m| m.intersection(&painted)).all(fits);\n",
+   "expect": [
+    "the_format_painter_adds_and_loses_no_merges_over_a_damaged_list"
    ]
   }
  ],
- "sha": "e52c6eb45a04c562ba4783465614b0072cda8922",
- "name": "array-cut"
+ "sha": "8d773f2b779c44c28651eea067a491cec6d7818d",
+ "name": "painter-merge"
 }
