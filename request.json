@@ -44,19 +44,30 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "link"
+  "a_cut_is_not_pasted",
+  "array",
+  "cut_"
  ],
  "breaks": [
   {
-   "name": "typed-link-stays-plain",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if plain => hyperlink_style(wb, style),",
-   "new": "(false, true) if plain => style,",
+   "name": "no-check",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::check_arrays(cx.before, &cx.wb)?;",
+   "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
+   ]
+  },
+  {
+   "name": "references-first-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "                anchor != c\n                    &&",
+   "new": "                anchor == c\n                    &&",
+   "expect": [
+    "cmd::edit::tests::a_cut_is_not_pasted_into_an_array_formula"
    ]
   }
  ],
- "sha": "2493c59072512d9a3c2b6e347e84534cf834a1bd",
- "name": "link-look"
+ "sha": "4809e067455569d070e3dc3b34ed6e89823ffb35",
+ "name": "move-array"
 }
