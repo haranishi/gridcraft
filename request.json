@@ -1,18 +1,18 @@
 {
- "group": "functions",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,55 +27,64 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-engine",
+  "--lib",
+  "scenario"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - rest)",
-   "new": "v - m)",
-   "expect": [
-    "a_common_offset_does_not_change_deviations",
-    "equal_values_have_no_spread",
-    "variance_ignores_a_common_offset",
-    "groupby_variance_ignores_a_common_offset"
-   ]
-  },
-  {
-   "name": "rest-into-mean",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "(v - m) - rest)",
-   "new": "v - (m + rest))",
-   "expect": [
-    "a_common_offset_does_not_change_deviations"
-   ]
-  },
-  {
-   "name": "no-overflow-guard",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "let rest = if rest.is_finite() { rest } else { 0.0 };",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            Value::Bool(_) => Value::text(s.as_str()),\n",
    "new": "",
    "expect": [
-    "slope_survives_deviations_whose_sum_overflows"
+    "scenario_summary_calculates_with_the_type_the_scenario_captured",
+    "scenario_summary_reads_given_booleans_and_text_as_they_are"
    ]
   },
   {
-   "name": "pairs-one-pass-y",
-   "file": "crates/functions/src/stat/descriptive.rs",
-   "old": "zip(deviations(y, my))",
-   "new": "zip(y.iter().map(|v| v - my))",
+   "name": "true-only",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            Value::Bool(_) => Value::text(s.as_str()),",
+   "new": "            Value::Bool(true) => Value::text(s.as_str()),",
    "expect": [
-    "a_common_offset_does_not_change_deviations"
+    "scenario_summary_calculates_with_the_type_the_scenario_captured"
+   ]
+  },
+  {
+   "name": "all-strings-text",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "            value => value,\n        },",
+   "new": "            _ => Value::text(s.as_str()),\n        },",
+   "expect": [
+    "scenario_summary_calculates_with_the_type_the_scenario_captured"
+   ]
+  },
+  {
+   "name": "booleans-as-text",
+   "file": "crates/engine/src/cmd/whatif.rs",
+   "old": "        Json::Bool(b) => Value::Bool(*b),",
+   "new": "        Json::Bool(b) => Value::text(if *b { \"TRUE\" } else { \"FALSE\" }),",
+   "expect": [
+    "scenario_summary_calculates_with_the_type_the_scenario_captured",
+    "scenario_summary_reads_given_booleans_and_text_as_they_are"
    ]
   }
  ],
- "sha": "3925bc8fc4491fb934e326f27ed949d20bf146c2",
- "name": "centred-dev"
+ "sha": "7cc0b9678129a0460de74e4a2dd238b89df0c5da",
+ "name": "scenario-text"
 }
