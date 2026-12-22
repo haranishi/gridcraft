@@ -1,5 +1,5 @@
 {
- "group": "engine",
+ "group": "xlsx",
  "suites": [
   [
    "test",
@@ -11,7 +11,7 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-xlsx"
   ]
  ],
  "checks": [
@@ -20,7 +20,7 @@
    "-p",
    "gridcraft-model",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-xlsx",
    "--all-targets",
    "--",
    "-D",
@@ -35,87 +35,72 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
+  "gridcraft-xlsx",
   "--lib",
-  "renamed"
+  "_macro_"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/engine/src/tables.rs",
-     "old": "    cx.wb.rewrite_references(&|host, e| rename(host.sheet, host.cell, e));\n    crate::cmd::edit::rewrite_python_refs(&mut cx.wb, &|_, e| rename(None, None, e))?;\n",
-     "new": "    for i in 0..cx.wb.sheets.len() {\n        let formulas: Vec<(CellRef, std::sync::Arc<Formula>)> =\n            cx.wb.sheets.get(i).map(|s| s.cells.iter().filter_map(|(c, x)| x.formula.clone().map(|f| (c, f))).collect()).unwrap_or_default();\n        for (c, f) in formulas {\n            let Some(e) = f.expr() else { continue };\n            let ne = rename(Some(i), Some(c), e.clone());\n            if ne != e && let Some(cell) = cx.wb.sheet_mut(i).and_then(|s| s.cells.get_mut(c)) {\n                cell.formula = Some(std::sync::Arc::new(Formula::from_expr(ne)));\n            }\n        }\n    }\n"
-    },
-    {
-     "file": "crates/engine/src/tables.rs",
-     "old": "if sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
-     "new": "if table.is_empty() && sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {"
-    },
-    {
-     "file": "crates/engine/src/cmd/insert/table.rs",
-     "old": "sh.slicers.iter_mut().filter(|sl| sl.table.eq_ignore_ascii_case(&old))",
-     "new": "sh.slicers.iter_mut().filter(|sl| sl.table.eq_ignore_ascii_case(&old)).take(0)"
-    }
-   ],
-   "expect": [
-    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references",
-    "an_array_formula_over_a_renamed_column_stays_an_array_formula",
-    "a_slicer_follows_its_renamed_table_and_column"
-   ]
-  },
-  {
-   "name": "column-of-the-slicer-kept",
-   "file": "crates/engine/src/tables.rs",
-   "old": "if sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
-   "new": "if table.is_empty() && sl.table.eq_ignore_ascii_case(table) && sl.column.eq_ignore_ascii_case(old) {",
-   "expect": [
-    "a_slicer_follows_its_renamed_table_and_column"
-   ]
-  },
-  {
-   "name": "unqualified-reads-any-table-of-the-sheet",
-   "file": "crates/engine/src/tables.rs",
-   "old": "cell.is_some_and(|c| range.contains(c))",
-   "new": "cell.is_some_and(|_| range.width() > 0)",
-   "expect": [
-    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
-   ]
-  },
-  {
-   "name": "rules-without-their-cell",
-   "file": "crates/model/src/workbook.rs",
-   "old": "rewrite_text(t, &|e| in_cell(cell, e))",
-   "new": "rewrite_text(t, &|e| in_cell(cell.filter(|_| false), e))",
-   "expect": [
-    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
-   ]
-  },
-  {
-   "name": "python-kept",
-   "file": "crates/engine/src/tables.rs",
-   "old": "    crate::cmd::edit::rewrite_python_refs(&mut cx.wb, &|_, e| rename(None, None, e))?;\n",
+   "file": "crates/xlsx/src/read.rs",
+   "old": "kept.vba_signatures(&mut cx, &wb_rels, &mut wb);",
    "new": "",
    "expect": [
-    "a_renamed_column_is_followed_by_rules_names_charts_and_other_references"
+    "a_macro_project_keeps_its_signatures_on_save",
+    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+   ]
+  },
+  {
+   "name": "kept-with-the-workbook-parts",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "p.vba_rels = signed.rels;\n            p.vba_parts = signed.parts;",
+   "new": "p.rels.extend(signed.rels);\n            p.parts.extend(signed.parts);",
+   "expect": [
+    "a_macro_project_keeps_its_signatures_on_save"
+   ]
+  },
+  {
+   "name": "only-the-first-kind",
+   "file": "crates/xlsx/src/passthrough.rs",
+   "old": "&[\"vbaProjectSignature\", \"vbaProjectSignatureAgile\", \"vbaProjectSignatureV3\"]",
+   "new": "&[\"vbaProjectSignature\"]",
+   "expect": [
+    "a_macro_project_keeps_its_signatures_on_save"
+   ]
+  },
+  {
+   "name": "loss-not-reported",
+   "file": "crates/xlsx/src/passthrough/read.rs",
+   "old": "cx.warn(format!(\"a digital signature of the macros (VBA project) was dropped: {why}\"));",
+   "new": "let _ = why;",
+   "expect": [
+    "a_macro_signature_that_cannot_be_kept_is_reported_and_leaves_the_rest"
+   ]
+  },
+  {
+   "name": "parts-renamed",
+   "file": "crates/xlsx/src/passthrough.rs",
+   "old": "    \"xl/vbaprojectsignature\",\n",
+   "new": "",
+   "expect": [
+    "a_macro_project_keeps_its_signatures_on_save"
+   ]
+  },
+  {
+   "name": "empty-relationships-part",
+   "file": "crates/xlsx/src/passthrough/write.rs",
+   "old": ".filter(|p| !p.vba_rels.is_empty())",
+   "new": ".filter(|p| !p.vba_rels.is_empty() || p.vba_parts.is_empty())",
+   "expect": [
+    "an_unsigned_macro_project_gets_no_relationships"
    ]
   }
  ],
- "sha": "e9c20dbe7d16da765a471371de1267adce516e93",
- "name": "table-column"
+ "sha": "eb777ca5873b3d6724f080a594e834ee34f3bec2",
+ "name": "vba-signature"
 }
