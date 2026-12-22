@@ -43,73 +43,37 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "protected_sheet"
+  "variance_functions_match_the_worksheet_functions"
  ],
  "breaks": [
   {
-   "name": "clear-formats-unchecked",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "    if what == \"formats\" {\n        super::refuse_unless_allowed(s, sheet, \"Formatting cells\", |p| p.format_cells)?;\n    }\n",
+   "name": "mean-of-the-values-themselves",
+   "file": "crates/engine/src/pivot/items.rs",
+   "old": "let x = n - self.first;",
+   "new": "let x = n;",
+   "expect": [
+    "variance_functions_match_the_worksheet_functions"
+   ]
+  },
+  {
+   "name": "first-number-of-the-list-not-kept",
+   "file": "crates/engine/src/pivot/items.rs",
+   "old": "                    self.first = n;\n",
    "new": "",
    "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+    "variance_functions_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "painter-unchecked",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "        super::refuse_unless_allowed(s, dest_sheet, \"Formatting cells\", |p| p.format_cells)?;\n",
-   "new": "",
+   "name": "deviation-from-the-old-mean-twice",
+   "file": "crates/engine/src/pivot/items.rs",
+   "old": "self.m2 += d * (x - self.mean);",
+   "new": "self.m2 += d * d;",
    "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
-   ]
-  },
-  {
-   "name": "paste-formats-unchecked",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what == What::Formats && !link {",
-   "new": "if false {",
-   "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
-   ]
-  },
-  {
-   "name": "paste-widths-unchecked",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "} else if what == What::ColumnWidths {",
-   "new": "} else if false {",
-   "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
-   ]
-  },
-  {
-   "name": "paste-widths-by-the-cells-permission",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "\"Formatting columns\", |p| p.format_columns",
-   "new": "\"Formatting columns\", |p| p.format_cells",
-   "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
-   ]
-  },
-  {
-   "name": "every-paste-checked",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "if what == What::Formats && !link {",
-   "new": "if what != What::ColumnWidths && !link {",
-   "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
-   ]
-  },
-  {
-   "name": "fill-formats-unchecked",
-   "file": "crates/engine/src/cmd/edit/fill.rs",
-   "old": "    if matches!(mode, crate::fill::FillMode::Formats) {\n        crate::cmd::refuse",
-   "new": "    if false {\n        crate::cmd::refuse",
-   "expect": [
-    "protected_sheet_refuses_commands_that_change_only_formats_without_their_permission"
+    "variance_functions_match_the_worksheet_functions"
    ]
   }
  ],
- "sha": "4495bb1eece192bdc81700f0de11feec38a81131",
- "name": "protect-formats"
+ "sha": "3a50c7a0cba1c01bd6faac10cdd84a26a66150cd",
+ "name": "pivot-stdev"
 }
