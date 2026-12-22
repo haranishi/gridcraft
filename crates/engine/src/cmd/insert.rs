@@ -501,6 +501,32 @@ mod tests {
     }
 
     #[test]
+    fn a_table_of_whole_columns_or_rows_covers_their_data() {
+        for (selected, covered) in
+            [("B:C", "B2:C4"), ("2:4", "B2:C4"), ("A1:XFD1048576", "B2:C4"), ("A:E", "B2:C4"), ("C:C", "C2:C4"), ("B2:C9", "B2:C9")]
+        {
+            for command in ["insert.table", "home.formatAsTable"] {
+                let mut s = Session::new();
+                s.new_workbook();
+                s.execute("range.setValues", json!({"range": "B2", "values": [["Name", "Qty"], ["pear", 3], ["fig", 1]]})).unwrap();
+                if !selected.contains("XFD") {
+                    // Neither data elsewhere nor formatted empty cells below make it longer.
+                    s.execute("cell.set", json!({"cell": "K30", "input": "note"})).unwrap();
+                    s.execute("home.bold", json!({"range": "B2:C12", "on": true})).unwrap();
+                }
+                s.execute("selection.set", json!({"range": selected})).unwrap();
+                s.execute(command, json!({})).unwrap();
+                let sheet = s.doc().unwrap().wb.active().unwrap();
+                assert_eq!(sheet.tables[0].range.a1(), covered, "{command} {selected}");
+                let filled = sheet.cells.iter().filter(|(c, cell)| c.col < 10 && cell.has_content()).count();
+                assert_eq!(filled, 6, "{command} {selected}: the headers are those in row 2");
+                // There is room for a total.
+                s.execute("table.totalRow", json!({"table": "Table1", "on": true})).unwrap();
+            }
+        }
+    }
+
+    #[test]
     fn table_names_refuse_defined_names_and_r1c1() {
         let mut s = Session::new();
         s.new_workbook();
