@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,23 +41,105 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
   "--",
-  "total",
-  "table_"
+  "total_row_menu"
  ],
  "breaks": [
   {
-   "name": "name-as-it-is",
-   "file": "crates/engine/src/cmd/insert/table.rs",
-   "old": "gridcraft_formula::printer::struct_ref(&column)",
-   "new": "format!(\"{}[{}]\", column.table, column.col_start.clone().unwrap_or_default())",
+   "name": "a-menu-in-every-table-row",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "let t = sh.tables.iter().find(|t| t.totals_range().is_some_and(|r| r.contains(c)))?;",
+   "new": "let t = sh.tables.iter().find(|t| t.range.contains(c))?;",
    "expect": [
-    "tests::a_total_row_adds_up_a_column_of_any_name"
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "count-and-count-numbers-swapped",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "(\"Count\", \"count\", TotalsFn::Count)",
+   "new": "(\"Count\", \"countNums\", TotalsFn::Count)",
+   "expect": [
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "the-first-column-changes",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "let col = t.columns.get(c.col.checked_sub(t.range.start.col)? as usize)?;",
+   "new": "let col = t.columns.first()?;",
+   "expect": [
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "eight-rows-shown",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "Dropdown::Total(..) => items.len() as f32 * (row_h + gap) - gap,",
+   "new": "Dropdown::Total(..) => list_picker_height(items.len(), row_h, gap),",
+   "expect": [
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "no-more-functions",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": ".chain([\"More Functions…\"])",
+   "new": ".chain([])",
+   "expect": [
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "no-keyboard",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "let focus = (matches!(dropdown, Dropdown::Total(..)) && !was_open).then(",
+   "new": "let focus = (matches!(dropdown, Dropdown::Total(..)) && !was_open && c.row > 99).then(",
+   "expect": [
+    "total_row_menu::the_menu_works_from_the_keyboard",
+    "total_row_menu::the_menu_sets_the_function_of_a_total"
+   ]
+  },
+  {
+   "name": "keyboard-held-while-open",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "let focus = (matches!(dropdown, Dropdown::Total(..)) && !was_open).then(",
+   "new": "let focus = matches!(dropdown, Dropdown::Total(..)).then(",
+   "expect": [
+    "total_row_menu::the_menu_works_from_the_keyboard"
+   ]
+  },
+  {
+   "name": "a-formula-around-the-function-counts",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "            _ => None,\n        })??),\n",
+   "new": "            _ => Some(109.0),\n        })??),\n",
+   "expect": [
+    "total_row_menu::the_menu_works_from_the_keyboard"
+   ]
+  },
+  {
+   "name": "no-alt-down",
+   "file": "crates/ui-egui/src/keymap.rs",
+   "old": "if crate::grid::dropdown(sh, active).is_some() {",
+   "new": "if sh.validations.iter().any(|d| d.in_cell_dropdown && d.ranges.iter().any(|r| r.contains(active))) {",
+   "expect": [
+    "total_row_menu::the_menu_works_from_the_keyboard"
+   ]
+  },
+  {
+   "name": "functions-before-a-list",
+   "file": "crates/ui-egui/src/grid/editor.rs",
+   "old": "dv.filter(|d| d.kind == ValidationKind::List && d.in_cell_dropdown)",
+   "new": "dv.filter(|d| d.kind == ValidationKind::List && d.in_cell_dropdown && sh.tables.is_empty())",
+   "expect": [
+    "total_row_menu::a_list_in_a_total_row_cell_comes_first"
    ]
   }
  ],
- "sha": "f50b438a8245f488e508fbf1be2c6a2c16597fef",
- "name": "total-names"
+ "sha": "c1975d5fafc84b01f72b288d63878df9e8e40856",
+ "name": "total-menu"
 }
