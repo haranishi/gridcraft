@@ -5,20 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-xlsx",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -50,61 +42,111 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "-p",
-  "gridcraft-xlsx",
   "--lib",
   "--",
-  "pivot"
+  "link"
  ],
  "breaks": [
   {
-   "name": "anchor-stays-on-the-first-row",
-   "file": "crates/engine/src/pivot.rs",
-   "old": "        p.anchor.row = origin.row + k;\n",
+   "name": "own-underline-goes",
+   "file": "crates/engine/src/links.rs",
+   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
+   "new": "(true, false) =>",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "look-stays-without-the-formula",
+   "file": "crates/engine/src/links.rs",
+   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
    "new": "",
    "expect": [
-    "cmd::pivot::tests::a_refresh_keeps_the_cells_above_a_report_with_filters",
-    "cmd::pivot::tests::filters_added_to_a_report_in_the_first_row_push_its_body_down"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "report-starts-at-its-body",
-   "file": "crates/engine/src/pivot.rs",
-   "old": "checked_sub(k).unwrap_or(first)",
-   "new": "checked_sub(k).unwrap_or(pt.anchor.row)",
+   "name": "own-colour-is-overwritten",
+   "file": "crates/engine/src/links.rs",
+   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
+   "new": "(false, true) =>",
    "expect": [
-    "cmd::pivot::tests::filters_added_to_a_report_in_the_first_row_push_its_body_down"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "one-row-per-filter",
-   "file": "crates/xlsx/src/pivot/read.rs",
-   "old": "filter_rows.min(pages.len() as u32) + 1",
-   "new": "pages.len() as u32 + 1",
+   "name": "text-format-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "if fmt_is_text || !input.starts_with('=') {",
+   "new": "if !input.starts_with('=') {",
    "expect": [
-    "tests::pivot_tests::a_report_starts_at_its_filters"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "area-reaches-the-first-row",
-   "file": "crates/xlsx/src/pivot/read.rs",
-   "old": "checked_sub(above).unwrap_or(loc.start.row)",
-   "new": "saturating_sub(above)",
+   "name": "clear-contents-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit.rs",
+   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
+   "new": "",
    "expect": [
-    "tests::pivot_tests::a_report_starts_at_its_filters",
-    "cmd::pivot::tests::a_refresh_keeps_the_cells_above_a_report_with_filters"
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   },
   {
-   "name": "filters-not-counted",
-   "file": "crates/xlsx/src/pivot/read.rs",
-   "old": "filter_rows.min(pages.len() as u32) + 1",
-   "new": "0",
+   "name": "number-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
+   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
    "expect": [
-    "tests::pivot_tests::a_report_starts_at_its_filters"
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "boolean-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
+   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "text-as-given-keeps-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
+   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "array-neighbours-keep-the-look",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "fill-reuses-by-style",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
+   ]
+  },
+  {
+   "name": "array-constant-reuses-by-style",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
+   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
+   "expect": [
+    "tests::a_typed_link_formula_looks_like_a_link"
    ]
   }
  ],
- "sha": "797aa81a259d210675492962ea319d72f3ffce3c",
- "name": "pivot-anchor"
+ "sha": "22b45b301bbff1c1e630f760484a94698e7b17b5",
+ "name": "link-look"
 }
