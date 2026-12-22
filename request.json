@@ -44,109 +44,37 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "link"
+  "an_array_parameter_takes_nothing_else"
  ],
  "breaks": [
   {
-   "name": "own-underline-goes",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
-   "new": "(true, false) =>",
+   "name": "passed-over",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        Some(_) => Err(bad(cmd, format!(\"`{key}` must be an array\"))),\n",
+   "new": "        Some(_) => Ok(None).or(Err(bad(cmd, key))),\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   },
   {
-   "name": "look-stays-without-the-formula",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
+   "new": "        None => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
+   "expect": [
+    "tests::an_array_parameter_takes_nothing_else"
+   ]
+  },
+  {
+   "name": "one-field-refused",
+   "file": "crates/engine/src/cmd/pivot/create.rs",
+   "old": "        Some(Json::String(s)) => Ok(vec![Json::String(s.clone())]),\n",
    "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "own-colour-is-overwritten",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
-   "new": "(false, true) =>",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "text-format-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "if fmt_is_text || !input.starts_with('=') {",
-   "new": "if !input.starts_with('=') {",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "clear-contents-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
-   "new": "",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "number-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
-   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "boolean-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
-   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "text-as-given-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
-   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-neighbours-keep-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "fill-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "array-constant-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "tests::an_array_parameter_takes_nothing_else"
    ]
   }
  ],
- "sha": "007d7359bd6daad5142237a0a0ca491b33e47b6a",
- "name": "link-look"
+ "sha": "b6f69e8f4c837a625511abff8524015e161331e7",
+ "name": "list-params"
 }
