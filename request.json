@@ -44,68 +44,64 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "editing_a_long_number_shows_its_digits_and_keeps_general",
-  "the_edit_text_of_a_number_reads_back_as_the_same_number",
-  "editing_a_long_number_changes_neither_its_value_nor_its_format"
+  "advanced_filter"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/display.rs",
-   "old": "    without_exponent(&text).unwrap_or(text)",
-   "new": "    let _ = without_exponent; text",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "        if dsh.merges.iter().any(|m| m.intersects(&out_range) && !out_range.contains_range(m)) {",
+   "new": "        if false && dsh.merges.iter().any(|m| m.intersects(&out_range) && !out_range.contains_range(m)) {",
    "expect": [
-    "editing_a_long_number_shows_its_digits_and_keeps_general",
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+    "advanced_filter_copy_refuses_a_merge_across_the_output_edge"
    ]
   },
   {
-   "name": "percent-gets-digits",
-   "file": "crates/engine/src/display.rs",
-   "old": "    if code.ends_with('%') || !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
-   "new": "    if false && !matches!(parsed(code).kind(), FormatKind::General | FormatKind::Number) {",
+   "name": "merge-kept",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "            shm.merges.retain(|m| !m.intersects(&out_range));",
+   "new": "",
    "expect": [
-    "editing_a_long_number_changes_neither_its_value_nor_its_format"
+    "advanced_filter_copy_unmerges_merges_inside_the_output"
    ]
   },
   {
-   "name": "percent-last-section-only",
-   "file": "crates/engine/src/display.rs",
-   "old": "    if code.ends_with('%') || !matches!(",
-   "new": "    if !matches!(",
+   "name": "contained-refused",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": " && !out_range.contains_range(m)",
+   "new": "",
    "expect": [
-    "editing_a_long_number_changes_neither_its_value_nor_its_format"
+    "advanced_filter_copy_unmerges_merges_inside_the_output"
    ]
   },
   {
-   "name": "limit-off-by-one",
-   "file": "crates/engine/src/display.rs",
-   "old": "const MAX_PLAIN_NUMBER_CHARS: usize = 21;",
-   "new": "const MAX_PLAIN_NUMBER_CHARS: usize = 20;",
+   "name": "only-the-corner-counts",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "m.intersects(&out_range) && !out_range.contains_range(m)",
+   "new": "out_range.contains(m.start) && !out_range.contains(m.end)",
    "expect": [
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+    "advanced_filter_copy_refuses_a_merge_across_the_output_edge"
    ]
   },
   {
-   "name": "one-zero-too-few",
-   "file": "crates/engine/src/display.rs",
-   "old": "zeros(exp + 1 - digits.len() as i32)",
-   "new": "zeros(exp - digits.len() as i32)",
+   "name": "list-sheet-checked",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "let dsh = wb.sheet(dsi)",
+   "new": "let dsh = wb.sheet(si)",
    "expect": [
-    "editing_a_long_number_shows_its_digits_and_keeps_general",
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+    "advanced_filter_copy_keeps_merges_outside_the_output"
    ]
   },
   {
-   "name": "sign-counted",
-   "file": "crates/engine/src/display.rs",
-   "old": "(plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
-   "new": "(sign.len() + plain.len() <= MAX_PLAIN_NUMBER_CHARS)",
+   "name": "all-merges-dropped",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "            shm.merges.retain(|m| !m.intersects(&out_range));",
+   "new": "            shm.merges.clear();",
    "expect": [
-    "the_edit_text_of_a_number_reads_back_as_the_same_number"
+    "advanced_filter_copy_keeps_merges_outside_the_output"
    ]
   }
  ],
- "sha": "7c037344a53b6c7e91bc16135ecb43c4ca7ea8cc",
- "name": "long-number"
+ "sha": "5a59f290ba85db78b9cc134e4f3bdb88ae55472a",
+ "name": "filter-merge"
 }
