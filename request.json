@@ -43,46 +43,73 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "autosum"
+  "inserting_with_several"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "Some(_) => (target_sheet(s, p)?, target_range(s, p)?),",
-   "new": "Some(_) => (d.wb.active_sheet(), target_range(s, p)?),",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "unknown-sheet",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "Some(_) => (target_sheet(s, p)?, target_range(s, p)?),",
-   "new": "Some(_) => (target_sheet(s, p).unwrap_or(d.wb.active_sheet()), target_range(s, p)?),",
+   "name": "only-the-first-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "one-cell",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "json!({\"sheet\": sheet, \"cell\": at.a1(), \"input\": text})",
-   "new": "json!({\"cell\": at.a1(), \"input\": text})",
+   "name": "first-area-first",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().collect() };",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "reads-the-active-sheet",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
-   "new": "    let sh = d.wb.active().ok_or(EngineError::NoDocument)?;\n    if !sel.is_single() {",
+   "name": "formulas-follow-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let edits: Vec<Edit> = areas.iter().map(|&(at, count)| Edit::Insert { axis, at, count }).collect();",
+   "new": "let edits: Vec<Edit> = areas.iter().take(1).map(|&(at, count)| Edit::Insert { axis, at, count }).collect();",
    "expect": [
-    "autosum_of_a_range_on_another_sheet_totals_it_there"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "push-off-counts-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "push-off-counts-areas-below",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "no-format-from-above",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                inherit_line_format(sh, axis, at, count);\n            }",
+   "new": "            }",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   }
  ],
- "sha": "e36e24e45c6bd68395c015c3f80db0430a69566f",
- "name": "sum-sheet"
+ "sha": "0e569ecbf1c79db1732712223c403e9b94d9a6cb",
+ "name": "insert-areas"
 }
