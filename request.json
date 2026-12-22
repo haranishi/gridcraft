@@ -1,11 +1,17 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
    "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
@@ -13,6 +19,8 @@
    "clippy",
    "-p",
    "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -43,46 +51,71 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "precision_as_displayed"
+  "a_text_format_with_a_colour_keeps_entries_as_typed"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "                rounded_infeasible = true;\n",
-   "new": "                rounded_infeasible = false;\n",
+   "file": "crates/engine/src/display.rs",
+   "old": "        _ => parsed(code).is_text(),",
+   "new": "        _ => false,",
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model",
-    "precision_as_displayed_bound_check_is_not_loosened_at_large_magnitudes",
-    "precision_as_displayed_does_not_certify_a_committed_constraint_violation"
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
    ]
   },
   {
-   "name": "every-infeasible-is-rounding",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "        _ if rounded_infeasible => (",
-   "new": "        Outcome::Infeasible if rounded_infeasible => (",
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd/solver.rs",
-     "old": "        _ if rounded_infeasible => (",
-     "new": "        Outcome::Infeasible if rounded_infeasible || keep => ("
-    }
+   "name": "any-text-section",
+   "file": "crates/engine/src/display.rs",
+   "old": "        _ => parsed(code).is_text(),",
+   "new": "        _ => code.ends_with('@'),",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "paste-html",
+   "file": "crates/engine/src/cmd/edit/clipboard.rs",
+   "old": "        || crate::display::is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
+   "new": "        || wb.styles.get(cell.style).num_fmt.as_str() == \"@\"",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "edit-text",
+   "file": "crates/engine/src/display.rs",
+   "old": "        && !is_text_format(wb.styles.get(cell.style).num_fmt.as_str())",
+   "new": "        && wb.styles.get(cell.style).num_fmt.as_str() != \"@\"",
+   "expect": [
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
+   ]
+  },
+  {
+   "name": "ui-locale",
+   "file": "crates/ui-egui/src/formula_locale.rs",
+   "old": "is_text_format(wb.styles.get(sh.style_id(cell)).num_fmt.as_str())",
+   "new": "(wb.styles.get(sh.style_id(cell)).num_fmt.as_str() == \"@\" || is_text_format(\"\"))",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-ui-egui",
+    "--lib",
+    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
    ],
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model"
+    "a_text_cell_with_a_colour_takes_the_entry_as_typed_in_spanish_too"
    ]
   },
   {
-   "name": "target-miss-accepted",
-   "file": "crates/engine/src/cmd/solver.rs",
-   "old": "if (f - target).abs() > reached + tol(f, target) {",
-   "new": "if (f - target).abs() > reached + 1.0 {",
+   "name": "no-wrap",
+   "file": "crates/engine/src/cmd/edit/cell.rs",
+   "old": "        let style = wrap_line_breaks(input, style, wb);\n        return Ok(Some(Cell {",
+   "new": "        return Ok(Some(Cell {",
    "expect": [
-    "precision_as_displayed_tells_a_rounding_refusal_from_an_infeasible_model"
+    "a_text_format_with_a_colour_keeps_entries_as_typed"
    ]
   }
  ],
- "sha": "7cb837527e82e95f31a80316c4552fa1fdaa46f4",
- "name": "solver-round"
+ "sha": "6437c119a6df8d5d9b075557cb2fd706f3bd06a8",
+ "name": "entry-text"
 }
