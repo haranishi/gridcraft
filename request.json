@@ -42,70 +42,50 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--test",
-  "it",
-  "fill_carries_rules"
+  "--lib",
+  "consolidate"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    carry_rules(sh, src, target, mode, skip_rows);\n",
-   "new": "    if skip_rows.len() > 1_048_576 {\n        carry_rules(sh, src, target, mode, skip_rows);\n    }\n",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "    const FUNCS: [&str; 14] =\n        [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\", \"stdDev\", \"stdDevp\", \"stdDevP\", \"var\", \"varp\", \"varP\"];\n",
+   "new": "    const FUNCS: [&str; 8] = [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\"];\n",
    "expect": [
-    "a_fill_widens_the_rule_it_starts_from",
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell",
-    "rows_a_filter_hides_do_not_get_the_rule",
-    "a_rule_on_part_of_the_source_repeats_with_the_source",
-    "a_rule_follows_the_fills_that_carry_formats"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "values-only-carries",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    if mode == FillMode::ValuesOnly {\n        return;",
-   "new": "    if mode == FillMode::ValuesOnly && src == target {\n        return;",
+   "name": "sample-as-population",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "self.nums.saturating_sub(1)",
+   "new": "self.nums",
    "expect": [
-    "a_rule_follows_the_fills_that_carry_formats"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "hidden-rows-get-it",
-   "file": "crates/engine/src/fill.rs",
-   "old": "    let hidden = row_bands(skip_rows);",
-   "new": "    let hidden = row_bands(&skip_rows.iter().filter(|r| **r > 1_048_576).copied().collect());",
+   "name": "sum-of-squares",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "self.m2 += d * (n - self.mean);",
+   "new": "let k = self.nums as f64;\n                self.m2 += n * n + (k - 1.0) * (n - d).powi(2) - k * self.mean.powi(2);",
    "expect": [
-    "rows_a_filter_hides_do_not_get_the_rule"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "formula-not-rehosted",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "formulas.iter().map(|f| move_rule_formula(f, from, to)).collect();\n    if formulas",
-   "new": "formulas.iter().map(|f| move_rule_formula(f, from, from.min(to).max(from))).collect();\n    if formulas",
+   "name": "no-root-for-population-stddev",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "func.starts_with(\"var\")",
+   "new": "func != \"stdDev\"",
    "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "off-sheet-formula-kept",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "m.contains(\"#REF!\") && !f.contains(\"#REF!\")",
-   "new": "m.contains(\"#REF!\") && f.contains(\"#REF!\")",
-   "expect": [
-    "a_fill_up_or_left_rewrites_the_relative_formula_for_the_new_first_cell"
-   ]
-  },
-  {
-   "name": "ranges-not-joined",
-   "file": "crates/engine/src/cmd/data/validation.rs",
-   "old": "    join_ranges(&mut wide);\n",
-   "new": "    if wide.is_empty() {\n        join_ranges(&mut wide);\n    }\n",
-   "expect": [
-    "a_fill_widens_the_rule_it_starts_from"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   }
  ],
- "sha": "2c5ef0b02bf7e163b34e2aa977c1bf73337882d0",
- "name": "fill-rules"
+ "sha": "302bd7acaf1fb177885cec7badc54bcc72f6e53f",
+ "name": "consolidate-var"
 }
