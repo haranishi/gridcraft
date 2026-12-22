@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "functions",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-functions"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-functions",
    "--all-targets",
    "--",
    "-D",
@@ -27,26 +27,82 @@
   [
    "xtask",
    "layers"
-  ],
-  [
-   "xtask",
-   "parity",
-   "--check"
-  ],
-  [
-   "xtask",
-   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "file_menu"
+  "gridcraft-functions",
+  "--lib"
  ],
- "breaks": [],
- "sha": "d587c2ec54dd17d55117ffefb501862db1015306",
- "name": "mac-close"
+ "breaks": [
+  {
+   "name": "original",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - m)",
+   "expect": [
+    "a_common_offset_does_not_change_deviations",
+    "equal_values_have_no_spread",
+    "variance_ignores_a_common_offset",
+    "groupby_variance_ignores_a_common_offset"
+   ]
+  },
+  {
+   "name": "rest-into-mean",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "(v - m) - error)",
+   "new": "v - (m + error))",
+   "expect": [
+    "a_common_offset_does_not_change_deviations"
+   ]
+  },
+  {
+   "name": "no-overflow-guard",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "if error.is_finite() { error } else { 0.0 }",
+   "new": "error",
+   "expect": [
+    "slope_survives_deviations_whose_sum_overflows"
+   ]
+  },
+  {
+   "name": "pairs-one-pass-y",
+   "file": "crates/functions/src/stat/descriptive.rs",
+   "old": "zip(deviations(y, my))",
+   "new": "zip(y.iter().map(|v| v - my))",
+   "expect": [
+    "a_common_offset_does_not_change_deviations"
+   ]
+  },
+  {
+   "name": "forecast-subtraction-loss-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "let lost = (x - (run - back)) - (mx + back) - mean_error(&xs, mx);",
+   "new": "let lost = 0.0 * back - mean_error(&xs, mx);",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  },
+  {
+   "name": "forecast-mean-error-dropped",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": " - mean_error(&xs, mx);",
+   "new": " - 0.0 * mean_error(&xs, mx);",
+   "expect": [
+    "a_common_offset_does_not_change_deviations"
+   ]
+  },
+  {
+   "name": "forecast-distance-by-value",
+   "file": "crates/functions/src/stat/regression.rs",
+   "old": "num_val(mean(&ys)? + slope * run + slope * lost)",
+   "new": "num_val(mean(&ys)? + slope * (xs.iter().map(|v| x - v).sum::<f64>() / xs.len() as f64) + 0.0 * lost)",
+   "expect": [
+    "forecast_takes_a_point_far_from_the_data"
+   ]
+  }
+ ],
+ "sha": "0983fdb1c4030e99296825565a341a541105d1a5",
+ "name": "centred-dev"
 }
