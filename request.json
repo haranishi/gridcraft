@@ -43,55 +43,82 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "autosum"
+  "values_pasted_into"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        sel.end.row",
-   "new": "    if sel.is_full_cols() && false {\n        sel.end.row",
+   "name": "paste-original",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |_: &gridcraft_model::Sheet| Cell::default();",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "not-for-all-cells",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        sel.end.row",
-   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        sel.end.row",
+   "name": "paste-column-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.cols.get(&dest.col).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "one-value-as-a-row",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "if sel.start.row == sel.end.row {",
-   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
+   "name": "paste-row-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.rows.get(&dest.row).and_then(|c| c.style).unwrap_or_default(), ..Cell::default() };",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "one-row-too-far",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        sel.end.row = used.end.row;",
-   "new": "        sel.end.row = used.end.row + 2;",
+   "name": "paste-takes-the-source-place",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(dest), ..Cell::default() };",
+   "new": "let empty = |sh: &gridcraft_model::Sheet| Cell { style: sh.style_id(sc), ..Cell::default() };",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   },
   {
-   "name": "spilled-values-forgotten",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
-   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
+   "name": "fill-original",
+   "file": "crates/engine/src/fill.rs",
+   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
+   "new": "let style = if mode == FillMode::ValuesOnly { sh.cell(*t).map(|c| c.style).unwrap_or_default() } else { cell.style };",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "fill-brings-the-format",
+   "file": "crates/engine/src/fill.rs",
+   "old": "let style = if mode == FillMode::ValuesOnly { sh.style_id(*t) } else { cell.style };",
+   "new": "let style = cell.style;",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "paste-needless-record",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": " && (new.has_content() || new.style != old.style || sh.cell(dest).is_some())",
+   "new": "",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
+   ]
+  },
+  {
+   "name": "fill-needless-record",
+   "file": "crates/engine/src/fill.rs",
+   "old": "if untouched || cell.is_blank()",
+   "new": "if (untouched && false) || cell.is_blank()",
+   "expect": [
+    "values_pasted_into_a_formatted_column_or_row_take_its_format"
    ]
   }
  ],
- "sha": "448fde184b12123f8eb7da89e8931e3be328d2c1",
- "name": "sum-lines"
+ "sha": "800b4f9adef1c7e5f8b598ec085f06f9b2de0132",
+ "name": "values-format"
 }
