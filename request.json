@@ -1,18 +1,26 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-model",
+   "-p",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -40,60 +48,135 @@
  ],
  "test": [
   "test",
+  "--no-fail-fast",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "selection_scroll"
+  "gridcraft-engine",
+  "-p",
+  "gridcraft-model",
+  "--lib",
+  "--",
+  "inserting_",
+  "structural_shifts"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/app/editing.rs",
-   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
-   "new": "",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { vec![lines(s, p, axis)?] };",
    "expect": [
-    "selection_scroll::an_edit_in_a_cell_out_of_view_scrolls_it_into_view",
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "formula-bar-moves-the-sheet",
-   "file": "crates/ui-egui/src/app/editing.rs",
-   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
-   "new": "        self.grid.ensure_visible = true;\n",
+   "name": "only-the-first-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)? };",
+   "new": "{ vec![lines(s, p, axis)?] } else { line_areas(s, p, axis)?.into_iter().rev().take(1).collect() };",
    "expect": [
-    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "double-click-moves-the-sheet",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "            app.grid.ensure_visible = false;\n        } else {\n",
-   "new": "        } else {\n",
+   "name": "no-room-made-by-the-areas-before",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in &ascending {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "range-instead-of-its-cell",
-   "file": "crates/ui-egui/src/grid/show.rs",
-   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
-   "new": "let target = app.editor.as_ref().and_then(|e| e.point_cell).unwrap_or(cell);",
+   "name": "last-area-first",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "            for &(at, count) in &ascending {\n                let at = at + inserted;\n",
+   "new": "            for &(at, count) in ascending.iter().rev() {\n                let at = at + 0 * inserted;\n",
    "expect": [
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
    ]
   },
   {
-   "name": "pointed-cell-not-followed",
-   "file": "crates/ui-egui/src/grid/show.rs",
-   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
-   "new": "let target = cell;",
+   "name": "past-the-end",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                let count = count.min(limit.saturating_sub(at));\n",
+   "new": "                let count = count.min(limit);\n",
    "expect": [
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "formulas-follow-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "        rewrite_many(cx, &name, &edits)?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "new": "        rewrite_many(cx, &name, &edits[..1])?;\n        cx.structural = true;\n        Ok(Json::Null)\n    })?;\n    cancel_copy_mode(s);\n    Ok(out)\n}\n\n/// The areas a line delete/insert",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "push-off-counts-one-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).max().unwrap_or(0);",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "push-off-counts-areas-below",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "areas.iter().filter(|&&(at, _)| at <= last).map(|&(_, count)| u64::from(count)).sum();",
+   "new": "areas.iter().map(|&(_, count)| u64::from(count)).sum();",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "no-format-from-above",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                inherit_line_format(sh, axis, at, count);\n                edits.push",
+   "new": "                edits.push",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-for-one-row-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => sh.cells.insert_rows(&ascending[..1]),",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-for-one-column-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Cols => sh.cells.insert_cols(&ascending),",
+   "new": "Axis::Cols => sh.cells.insert_cols(&ascending[..1]),",
+   "expect": [
+    "inserting_with_several_rows_or_columns_selected_inserts_at_each"
+   ]
+  },
+  {
+   "name": "cells-move-once-per-area",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "Axis::Rows => sh.cells.insert_rows(&ascending),",
+   "new": "Axis::Rows => ascending.iter().rev().for_each(|&(at, count)| sh.cells.shift_rows(at, i64::from(count))),",
+   "expect": [
+    "inserting_at_many_separate_rows_takes_about_as_long_as_at_one"
+   ]
+  },
+  {
+   "name": "store-line-itself-stays",
+   "file": "crates/model/src/store.rs",
+   "old": "totals.partition_point(|&(at, _)| at <= line)",
+   "new": "totals.partition_point(|&(at, _)| at < line)",
+   "expect": [
+    "structural_shifts_match_per_cell_shifts"
    ]
   }
  ],
- "sha": "74347197d8ce66707d39585eea2adc185ac8fc40",
- "name": "edit-in-view"
+ "sha": "073c2376636c95a1963035b2b8e54a9f6646d7f2",
+ "name": "insert-areas"
 }
