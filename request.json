@@ -43,49 +43,67 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "consolidate"
+  "cmd::pivot::tests"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "    const FUNCS: [&str; 14] =\n        [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\", \"stdDev\", \"stdDevp\", \"stdDevP\", \"var\", \"varp\", \"varP\"];\n",
-   "new": "    const FUNCS: [&str; 8] = [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\"];\n",
+   "file": "crates/engine/src/pivot/compute.rs",
+   "old": "if acc.is_blank() { Value::Empty } else { acc.result(definition.func) }",
+   "new": "acc.result(definition.func)",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "an_item_with_only_blank_values_is_an_empty_cell_for_every_function",
+    "an_item_with_only_blank_values_is_still_a_value_cell",
+    "a_calculated_field_takes_blank_values_as_zero",
+    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
    ]
   },
   {
-   "name": "sample-as-population",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "self.nums.saturating_sub(1)",
-   "new": "self.nums",
+   "name": "text-is-blank",
+   "file": "crates/engine/src/pivot/items.rs",
+   "old": "self.count == 0",
+   "new": "self.nums == 0",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "an_item_with_only_blank_values_is_an_empty_cell_for_every_function"
    ]
   },
   {
-   "name": "sum-of-squares",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "self.m2 += d * (n - self.mean);",
-   "new": "let k = self.nums as f64;\n                self.m2 += n * n + (k - 1.0) * (n - d).powi(2) - k * self.mean.powi(2);",
+   "name": "running-total-skips-blank",
+   "file": "crates/engine/src/pivot/compute.rs",
+   "old": "if value.is_empty() { Some(0.0) } else { value.as_f64() }",
+   "new": "value.as_f64()",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions"
+    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
    ]
   },
   {
-   "name": "no-root-for-population-stddev",
-   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
-   "old": "func.starts_with(\"var\")",
-   "new": "func != \"stdDev\"",
+   "name": "blank-total-as-divisor",
+   "file": "crates/engine/src/pivot/compute.rs",
+   "old": "Some(Value::Number(0.0) | Value::Empty)",
+   "new": "Some(Value::Number(0.0))",
    "expect": [
-    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
-    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
+    "an_item_with_only_blank_values_counts_as_zero_in_show_values_as"
+   ]
+  },
+  {
+   "name": "blank-sorts-last",
+   "file": "crates/engine/src/pivot/compute.rs",
+   "old": "accs.get(vi).map(|a| a.result(v.func))",
+   "new": "accs.get(vi).filter(|a| !a.is_blank()).map(|a| a.result(v.func))",
+   "expect": [
+    "an_item_with_only_blank_values_keeps_its_place_when_sorted_by_value"
+   ]
+  },
+  {
+   "name": "blank-not-indexed",
+   "file": "crates/engine/src/pivot/compute.rs",
+   "old": "let Some(raw) = raw else { continue };",
+   "new": "let Some(raw) = raw.filter(|_| !blank) else { continue };",
+   "expect": [
+    "an_item_with_only_blank_values_is_still_a_value_cell"
    ]
   }
  ],
- "sha": "302bd7acaf1fb177885cec7badc54bcc72f6e53f",
- "name": "consolidate-var"
+ "sha": "9da5418da4edf094d24ed85bc30736aa10038a50",
+ "name": "pivot-blank"
 }
