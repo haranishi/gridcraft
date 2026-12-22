@@ -43,109 +43,193 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "whole_rows_and_columns_are_formatted"
+  "cmd::edit::tests::"
  ],
  "breaks": [
   {
-   "name": "crossing-cells-skipped",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                cells.extend(crossing_cells(sh, *r, differs)?);\n",
-   "new": "                let _ = crossing_cells(sh, *r, differs)?;\n",
+   "name": "original",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "        if lines_too {\n            let from",
+   "new": "        if false && lines_too {\n            let from",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "whole_lines_pasted_into_another_workbook_look_the_same"
    ]
   },
   {
-   "name": "row-starts-plain",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
-   "new": "let base = StyleId::default();",
+   "name": "a-cut-leaves-the-format",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if lines_too && !source.is_protected() {",
+   "new": "if false && !source.is_protected() {",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "all-through-columns-only",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                if full_rows && full_cols {\n                    lines.extend(",
-   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
+   "name": "protected-sheet-changes",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && cx.wb.sheet(dest_sheet).is_some_and(|sh| !sh.is_protected());",
+   "new": "            && cx.wb.sheet(dest_sheet).is_some();",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "formatted-rows-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect()",
-   "new": "Vec::new()",
+   "name": "skip-blanks-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && !link\n            && !skip_blanks\n            && op == \"none\"\n",
+   "new": "            && !link\n            && op == \"none\"\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "formatted-columns-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "(0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect()",
-   "new": "Vec::new()",
+   "name": "values-too",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "            && matches!(what, What::All | What::AllExceptBorders | What::Formats)\n            && cx.wb",
+   "new": "            && cx.wb",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "rows-compare-the-old-formats",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (if by_rows { st != base } else { after(st) != st }) || guarded && flags(after(st)) != flags(st);",
+   "name": "formats-bring-the-size",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info = if what == What::Formats {",
+   "new": "info = if false {",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "unchanged-rows-count",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (!by_rows || after(st) != after(base)) || guarded && flags(after(st)) != flags(st);",
+   "name": "borders-come-along",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if what == What::AllExceptBorders && (info.style",
+   "new": "if false && (info.style",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_columns_and_rows_bring_their_size_and_format"
    ]
   },
   {
-   "name": "permissions-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || false && guarded && flags(after(st)) != flags(st);",
+   "name": "format-number-as-it-is",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "info.style = info.style.map(|id| map_style(id, &mut cx.wb));",
+   "new": "",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_lines_pasted_into_another_workbook_look_the_same"
    ]
   },
   {
-   "name": "every-column-differs",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| !by_rows || after(st) != after(base) || guarded && flags(after(st)) != flags(st);",
+   "name": "standard-size-forgotten",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let mut standard = sizes_differ.then(|| size(from));",
+   "new": "let mut standard = (sizes_differ && false).then(|| size(from));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_lines_pasted_into_another_workbook_look_the_same"
    ]
   },
   {
-   "name": "no-limit",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "    if cells.len() > 4_000_000 {\n        return Err(bad(\"format\"",
-   "new": "    if cells.len() > 4_000_001 {\n        return Err(bad(\"format\"",
+   "name": "hidden-column-shows",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
+   "new": "(false && info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "whole_lines_pasted_into_another_workbook_look_the_same",
+    "rows_a_filter_hides_show_where_they_are_moved"
    ]
   },
   {
-   "name": "tried-formats-count",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
-   "new": "                cache.extend(trial.iter().map(|(old, new)| (*old, *new)));\n                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
+   "name": "filtered-row-stays-hidden",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
+   "new": "(info.hidden && info.outline == 0)",
    "expect": [
-    "format_cells_warns_that_font_effects_are_not_drawn"
+    "rows_a_filter_hides_show_where_they_are_moved"
+   ]
+  },
+  {
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "[(false, copied.is_full_cols()), (true, copied.is_full_rows())]",
+   "new": "[(false, copied.is_full_cols()), (true, copied.is_full_rows() && false)]",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format",
+    "whole_lines_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "cut-loses-the-format-a-protected-sheet-refuses",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if lines_too && !source.is_protected() {",
+   "new": "if whole && !source.is_protected() {",
+   "expect": [
+    "whole_columns_and_rows_bring_their_size_and_format"
+   ]
+  },
+  {
+   "name": "standard-height-forgotten",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let mut standard = sizes_differ.then(|| size(from));",
+   "new": "let mut standard = (sizes_differ && !rows).then(|| size(from));",
+   "expect": [
+    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "every-line-gets-a-size",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "if all && standard.take().is_some() {",
+   "new": "if all && false && standard.take().is_some() {",
+   "expect": [
+    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "height-goes-with-the-next-edit",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let custom = info.custom || (rows && standard.is_some());",
+   "new": "let custom = info.custom;",
+   "expect": [
+    "cmd::edit::tests::whole_lines_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "filter-there-ignored",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "\n                            || (rows && filtered_there.contains(&line));",
+   "new": ";\n                        let _ = &filtered_there;",
+   "expect": [
+    "cmd::edit::tests::rows_pasted_onto_ones_a_filter_hides_stay_hidden"
+   ]
+  },
+  {
+   "name": "fitted-height-is-lost",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "let custom = info.custom || (rows && standard.is_some());",
+   "new": "let custom = info.custom || (rows && info.size.is_none() && standard.is_some());",
+   "expect": [
+    "whole_lines_pasted_into_another_workbook_look_the_same"
+   ]
+  },
+  {
+   "name": "collapsed-line-stays-hidden",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "(info.hidden && info.outline == 0 && !(rows && filtered.contains(&source_line)))",
+   "new": "(info.hidden && !(rows && filtered.contains(&source_line)))",
+   "expect": [
+    "a_collapsed_group_hides_only_its_own_lines"
+   ]
+  },
+  {
+   "name": "collapsed-group-there-shows",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "\n                            || (own.hidden && own.outline > 0)",
+   "new": "",
+   "expect": [
+    "a_collapsed_group_hides_only_its_own_lines"
    ]
   }
  ],
- "sha": "7271c49a8c17b3b0b8dbf4bc607bbe3adedc27b2",
- "name": "line-cross"
+ "sha": "14c4bb953013893f9902847fed136b2c6f549bd7",
+ "name": "whole-lines"
 }
