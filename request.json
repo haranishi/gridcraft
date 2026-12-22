@@ -1,23 +1,118 @@
 {
- "group": "xlsx",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
    "gridcraft-engine"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-ui-egui"
   ]
  ],
- "checks": [],
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "-p",
+   "gridcraft-ui-egui",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
+  ]
+ ],
  "test": [
   "test",
   "-p",
-  "gridcraft-xlsx",
-  "--lib",
+  "gridcraft-engine",
+  "-p",
+  "gridcraft-ui-egui",
+  "--no-fail-fast",
   "--",
-  "pivot_tables"
+  "slicer"
  ],
- "breaks": [],
- "sha": "cea04793b9aea22aa460b936bb449b35deb6b302",
- "name": "pivot-kept"
+ "breaks": [
+  {
+   "name": "slicers-unguarded",
+   "file": "crates/engine/src/cmd/slicer.rs",
+   "old": "    super::refuse_unless_allowed(s, d.wb.active_sheet(), \"Filtering\", |p| p.autofilter)?;\n",
+   "new": "",
+   "expect": [
+    "tests::slicers_and_advanced_filter_need_the_permission_to_filter",
+    "objects::a_slicer_that_may_not_filter_says_so"
+   ]
+  },
+  {
+   "name": "advanced-filter-unguarded",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "    crate::cmd::refuse_unless_allowed(s, si, \"Filtering\", |p| p.autofilter)?;\n",
+   "new": "",
+   "expect": [
+    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
+   ]
+  },
+  {
+   "name": "always-refused",
+   "file": "crates/engine/src/cmd/slicer.rs",
+   "old": "|p| p.autofilter)?;\n",
+   "new": "|_| false)?;\n",
+   "expect": [
+    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
+   ]
+  },
+  {
+   "name": "another-permission",
+   "file": "crates/engine/src/cmd/whatif/advanced_filter.rs",
+   "old": "|p| p.autofilter)?;\n",
+   "new": "|p| p.sort)?;\n",
+   "expect": [
+    "tests::slicers_and_advanced_filter_need_the_permission_to_filter"
+   ]
+  },
+  {
+   "name": "silent-tile",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "                app.run_or_alert(\"slicer.toggle\"",
+   "new": "                let _ = app.run(\"slicer.toggle\"",
+   "expect": [
+    "objects::a_slicer_that_may_not_filter_says_so"
+   ]
+  },
+  {
+   "name": "silent-clear",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "                app.run_or_alert(\"slicer.clear\"",
+   "new": "                let _ = app.run(\"slicer.clear\"",
+   "expect": [
+    "objects::a_slicer_that_may_not_filter_says_so"
+   ]
+  }
+ ],
+ "sha": "40e07d5ed04b5a02a437f04c0857612ca08cbbbf",
+ "name": "filter-guard"
 }
