@@ -970,6 +970,16 @@ fn a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table() {
     assert_eq!(shown(&mut s, "Sheet2 (2)"), copied("$B$5:$B$7", 3));
     assert_eq!(shown(&mut s, "Sheet2"), original("$B$4:$B$6", 1));
 
+    // A PivotTable that is only kept from the file isn't on the copy, so a link to it stays.
+    let at = s.doc().unwrap().wb.sheet_index("Sheet2").unwrap();
+    let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
+    wb.sheet_mut(at).unwrap().charts[0].pivot = Some("Sheet2!Kept".into());
+    s.execute("sheet.move", json!({"sheet": "Sheet2", "copy": true, "to": 4})).unwrap();
+    assert_eq!(shown(&mut s, "Sheet2 (3)").0, "Sheet2!Kept");
+    s.execute("edit.undo", json!({})).unwrap();
+    let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
+    wb.sheet_mut(at).unwrap().charts[0].pivot = Some("Sheet2!PivotTable1".into());
+
     // A PivotChart on a sheet without its PivotTable stays linked to it in a copy of that sheet.
     s.execute("chart.move", json!({"sheet": "Sheet1", "at": "H2"})).unwrap();
     s.execute("sheet.move", json!({"sheet": "Sheet1", "copy": true, "to": 3})).unwrap();
