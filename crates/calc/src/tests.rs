@@ -1512,6 +1512,30 @@ fn names_and_sheets() {
     assert_eq!(t.num("A1"), 5.0);
 }
 
+/// #3640: a span of sheets was joined into one row before VSTACK and HSTACK saw it.
+#[test]
+fn stacking_a_span_of_sheets_stacks_the_block_of_each_sheet() {
+    let mut t = T::new();
+    for (i, name) in ["First", "Second"].into_iter().enumerate() {
+        t.wb.sheets.push(std::sync::Arc::new(gridcraft_model::Sheet::new(name)));
+        for (k, at) in ["A1", "B1", "A2", "B2"].into_iter().enumerate() {
+            t.wb.sheet_mut(i + 1).unwrap().set_value(c(at), Value::Number((10 * i + k) as f64));
+        }
+    }
+    t.calc.rebuild(&t.wb);
+    t.set("A1", "=VSTACK(First:Second!A1:B2)");
+    t.set("D1", "=VSTACK(First!A1:B2,Second!A1:B2)");
+    t.set("A11", "=HSTACK(First:Second!A1:B2)");
+    t.set("F11", "=HSTACK(First!A1:B2,Second!A1:B2)");
+    t.set("H1", "=ROWS(VSTACK(First:Second!A1:B2))");
+    assert_eq!(t.num("H1"), 4.0);
+    for (span, each) in [("A1", "D1"), ("B1", "E1"), ("B2", "E2"), ("A3", "D3"), ("B4", "E4"), ("A11", "F11"), ("C11", "H11"), ("D12", "I12")] {
+        assert_eq!(t.num(span), t.num(each), "{span} and {each}");
+    }
+    names::set_on(&mut t, 2, "B2", "99");
+    assert_eq!((t.num("B4"), t.num("D12")), (99.0, 99.0));
+}
+
 #[test]
 fn name_referring_to_several_ranges() {
     let mut t = T::new();

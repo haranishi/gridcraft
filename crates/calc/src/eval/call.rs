@@ -380,6 +380,14 @@ impl<'h> Evaluator<'h> {
             {
                 criteria = Some(*area);
             }
+            // A stack takes each area of a reference (one per sheet for `First:Last!A1:B9`) as a block.
+            if matches!(spec.name, "VSTACK" | "HSTACK")
+                && let Ev::R(areas) = &ev
+                && areas.len() > 1
+            {
+                evaluated.extend(areas.iter().map(|area| Arg { value: self.area_value(area), from_ref: true, blank_value: false }));
+                continue;
+            }
             if resizes_sum_range(name, args.len()) {
                 if i == 0 {
                     criteria_shape = ev_shape(&ev);
