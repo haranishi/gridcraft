@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "xtask",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "xtask"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "xtask",
    "--all-targets",
    "--",
    "-D",
@@ -35,126 +35,85 @@
   ],
   [
    "xtask",
-   "i18n-report"
+   "keytips",
+   "--check"
+  ],
+  [
+   "xtask",
+   "stats",
+   "--exact"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "autosum"
+  "xtask"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        let held",
-   "new": "    if sel.is_full_cols() && false {\n        let held",
+   "name": "unknown-argument-ignored",
+   "file": "xtask/src/main.rs",
+   "old": "        Some(other) => Err(format!(\"{command}: unknown argument `{other}` (usage: cargo xtask {command} [{known}])\")),\n",
+   "new": "        Some(_) => Ok(args.contains(&known) && !command.is_empty()),\n",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "tests::a_command_with_one_flag_takes_nothing_else"
    ]
   },
   {
-   "name": "not-for-all-cells",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "    if sel.is_full_cols() {\n        let held",
-   "new": "    if sel.is_full_cols() && !sel.is_full_rows() {\n        let held",
+   "name": "flag-not-seen",
+   "file": "xtask/src/main.rs",
+   "old": "None => Ok(!args.is_empty()),",
+   "new": "None => Ok(false),",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "tests::a_command_with_one_flag_takes_nothing_else"
    ]
   },
   {
-   "name": "one-value-as-a-row",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "if sel.start.row == sel.end.row {",
-   "new": "if sel.start.row == sel.end.row || (sel.is_full_cols() && used.end.row == sel.start.row) {",
+   "name": "failed-crates-count-as-none",
+   "file": "xtask/src/stats.rs",
+   "old": "    if failed.is_empty() {\n        return Ok(",
+   "new": "    if failed.len() <= rows.len() {\n        return Ok(",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "stats::tests::the_exact_total_needs_the_number_of_every_crate"
    ]
   },
   {
-   "name": "one-row-too-far",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "        sel.end.row = last;",
-   "new": "        sel.end.row = last + 2;",
+   "name": "only-all-failed-is-an-error",
+   "file": "xtask/src/stats.rs",
+   "old": "    if failed.is_empty() {\n        return Ok(",
+   "new": "    if failed.len() < rows.len() {\n        return Ok(",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "stats::tests::the_exact_total_needs_the_number_of_every_crate"
    ]
   },
   {
-   "name": "whole-sheet-counts",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(last) = held.chain(spilled).max() else {",
-   "new": "let Some(last) = held.chain(spilled).chain([used.end.row]).max() else {",
+   "name": "cut-off-file-is-packed",
+   "file": "xtask/src/ico.rs",
+   "old": "if !is_complete(png) {",
+   "new": "if png.is_empty() && !is_complete(png) {",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "ico::tests::rejects_bad_input"
    ]
   },
   {
-   "name": "formats-count",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": ".filter(|(_, cell)| cell.has_content()).map(|(c, _)| c.row);",
-   "new": ".map(|(c, _)| c.row);",
+   "name": "bytes-after-the-end",
+   "file": "xtask/src/ico.rs",
+   "old": "            return next.is_empty();",
+   "new": "            return true;",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "ico::tests::rejects_bad_input"
    ]
   },
   {
-   "name": "empty-column-is-totalled",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(last) = held.chain(spilled).max() else {",
-   "new": "let Some(last) = held.chain(spilled).max().or(Some(used.end.row)) else {",
+   "name": "last-chunk-may-be-missing",
+   "file": "xtask/src/ico.rs",
+   "old": "        rest = next;\n    }\n    false\n",
+   "new": "        rest = next;\n    }\n    rest.is_empty()\n",
    "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "spilled-columns-forgotten",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(used) = sh.used_range() else { return Ok(None) };",
-   "new": "let Some(used) = sh.cells.used_range() else { return Ok(None) };",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "spilled-rows-forgotten",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "let Some(last) = held.chain(spilled).max() else {",
-   "new": "let _ = spilled;\n        let Some(last) = held.max() else {",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "empty-spilled-rows-forgotten",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "sh.spill.keys().filter(|c| sel.contains(**c)).map(|c| c.row)",
-   "new": "sh.spill.iter().filter(|(c, v)| sel.contains(**c) && !v.is_empty()).map(|(c, _)| c.row)",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "empty-spilled-cell-is-free",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "sh.value(c).is_empty() && !sh.spill.contains_key(&c)",
-   "new": "sh.value(c).is_empty()",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
-   ]
-  },
-  {
-   "name": "nothing-is-an-undo-step",
-   "file": "crates/engine/src/cmd/formulas.rs",
-   "old": "selection_totals(sh, sel, &func)?.filter(|w| !w.is_empty())",
-   "new": "selection_totals(sh, sel, &func)?",
-   "expect": [
-    "autosum_over_whole_columns_totals_them_below_the_data"
+    "ico::tests::rejects_bad_input"
    ]
   }
  ],
- "sha": "2092b0ffef3e1ab1dfd323f1b8e0df6c6fc722a9",
- "name": "sum-lines"
+ "sha": "549a99757823a39330059c7728bdcdd5c568a0d3",
+ "name": "xtask-errors"
 }
