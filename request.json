@@ -43,68 +43,49 @@
   "-p",
   "gridcraft-engine",
   "--lib",
-  "--",
-  "_sheet",
-  "clear_rules"
+  "consolidate"
  ],
  "breaks": [
   {
    "name": "original",
-   "edits": [
-    {
-     "file": "crates/engine/src/cmd.rs",
-     "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet name or zero-based index: `{v}`\")));\n        }\n",
-     "new": ""
-    },
-    {
-     "file": "crates/engine/src/cmd/extra/chart.rs",
-     "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
-     "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,"
-    }
-   ],
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "    const FUNCS: [&str; 14] =\n        [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\", \"stdDev\", \"stdDevp\", \"stdDevP\", \"var\", \"varp\", \"varP\"];\n",
+   "new": "    const FUNCS: [&str; 8] = [\"sum\", \"count\", \"countNums\", \"countnums\", \"average\", \"max\", \"min\", \"product\"];\n",
    "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "only-numbers",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
-   "new": "        if v.is_number() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "name": "sample-as-population",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "self.nums.saturating_sub(1)",
+   "new": "self.nums",
    "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "null-refused",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
-   "new": "        {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "name": "mean-of-the-values-themselves",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "let x = n - self.first;",
+   "new": "let x = *n;",
    "expect": [
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions"
    ]
   },
   {
-   "name": "clear-rules-boolean",
-   "file": "crates/engine/src/cmd/insert/cond_format.rs",
-   "old": "let sheet = target_sheet(s, &named)?;",
-   "new": "let sheet = target_sheet(s, p)?;",
+   "name": "no-root-for-population-stddev",
+   "file": "crates/engine/src/cmd/whatif/consolidate.rs",
+   "old": "func.starts_with(\"var\")",
+   "new": "func != \"stdDev\"",
    "expect": [
-    "clear_rules_preserves_disjoint_rules_and_retains_entire_sheet_clear"
-   ]
-  },
-  {
-   "name": "chart-move-text-only",
-   "file": "crates/engine/src/cmd/extra/chart.rs",
-   "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
-   "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,",
-   "expect": [
-    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
-    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
+    "consolidate_variance_functions_by_position_match_the_worksheet_functions",
+    "consolidate_variance_functions_by_label_match_the_worksheet_functions"
    ]
   }
  ],
- "sha": "8c46616fbbebdf51181f543afb3de107109322ff",
- "name": "sheet-param"
+ "sha": "2b0e35024c4972c74a37c0d48ba3cd62806e86e2",
+ "name": "consolidate-var"
 }
