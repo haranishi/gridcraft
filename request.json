@@ -1,34 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-xlsx"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-model",
-   "-p",
-   "gridcraft-xlsx",
-   "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -57,21 +41,95 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
+  "gridcraft-engine",
   "--lib",
-  "a_lost_signature"
+  "--",
+  "pivot"
  ],
  "breaks": [
   {
-   "name": "loss-not-told",
-   "file": "crates/ui-egui/src/app/files.rs",
-   "old": "                text.push_str(lost);\n",
+   "name": "cells-shift-without-it",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    super::pivot::shift_reports(sh, e);\n",
    "new": "",
    "expect": [
-    "app::files::tests::a_lost_signature_is_told_beside_the_kept_macros"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "cut-moves-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "other-sheet-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "part-of-a-report-counts",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": ".filter(|to| (to.height(), to.width()) == (from.height(), from.width()))",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "anchor-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "    pt.anchor = shift(pt.anchor);\n",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "area-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "    pt.last_range = pt.last_range.map(|r| RangeRef::new(shift(r.start), shift(r.end)));\n",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "source-of-the-old-sheet",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "pt.source = pv::range_text(&sh.name, range);",
+   "new": "let _ = pv::range_text(&sh.name, range);",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "name-taken-there",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "            pt.name = next_pivot_name(wb);\n",
+   "new": "            let _ = next_pivot_name(wb);\n",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "chart-link-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
+   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
    ]
   }
  ],
- "sha": "74c9356de6e7604cc484bd846927c6e99b7daad7",
- "name": "vba-signature"
+ "sha": "e40e6e1b4304c620a3f36982f0c51310d69476ba",
+ "name": "pivot-move"
 }
