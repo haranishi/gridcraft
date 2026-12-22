@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,12 +41,39 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "file_menu"
+  "gridcraft-engine",
+  "--lib",
+  "pivot_chart"
  ],
- "breaks": [],
- "sha": "e413b60165bb5182bb5d974bb5733bbdac68c32c",
- "name": "mac-close"
+ "breaks": [
+  {
+   "name": "original",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "                relink_pivot_chart(ch, &base, &copy);\n",
+   "new": "",
+   "expect": [
+    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+   ]
+  },
+  {
+   "name": "every-link-changed",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "        && sheet.eq_ignore_ascii_case(from)\n",
+   "new": "        && !sheet.is_empty()\n        && !from.is_empty()\n",
+   "expect": [
+    "a_pivot_chart_copied_with_its_sheet_follows_the_copied_pivot_table"
+   ]
+  },
+  {
+   "name": "renaming-changes-no-link",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "                relink_pivot_chart(ch, &old, &name);\n",
+   "new": "                let _ = ch;\n",
+   "expect": [
+    "pivot_chart_follows_the_report"
+   ]
+  }
+ ],
+ "sha": "72d6fa27dae175df7610873db6b0505ff5943d9c",
+ "name": "pivot-chart-copy"
 }
