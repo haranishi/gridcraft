@@ -42,29 +42,48 @@
   "test",
   "-p",
   "gridcraft-ui-egui",
-  "--lib",
-  "goal_seek"
+  "--test",
+  "it",
+  "protect_"
  ],
  "breaks": [
   {
-   "name": "original",
-   "file": "crates/ui-egui/src/dialogs/analysis.rs",
-   "old": "if r[\"converged\"] == true {",
-   "new": "if true {",
+   "name": "no-objects-box",
+   "file": "crates/ui-egui/src/dialogs.rs",
+   "old": "                    Check { key: \"editObjects\", label: \"Edit objects\" },\n",
+   "new": "",
    "expect": [
-    "goal_seek_says_when_the_target_was_not_reached"
+    "protect_sheet_offers_editing_objects_and_scenarios"
    ]
   },
   {
-   "name": "always-not-reached",
-   "file": "crates/ui-egui/src/dialogs/analysis.rs",
-   "old": "if r[\"converged\"] == true {",
-   "new": "if false {",
+   "name": "no-scenarios-box",
+   "file": "crates/ui-egui/src/dialogs.rs",
+   "old": "                    Check { key: \"editScenarios\", label: \"Edit scenarios\" },\n",
+   "new": "",
    "expect": [
-    "goal_seek_success_toast_follows_the_interface_language"
+    "protect_sheet_offers_editing_objects_and_scenarios"
+   ]
+  },
+  {
+   "name": "boxes-swapped",
+   "edits": [
+    {
+     "file": "crates/ui-egui/src/dialogs.rs",
+     "old": "key: \"editObjects\", label: \"Edit objects\"",
+     "new": "key: \"editScenarios\", label: \"Edit objects\""
+    },
+    {
+     "file": "crates/ui-egui/src/dialogs.rs",
+     "old": "key: \"editScenarios\", label: \"Edit scenarios\"",
+     "new": "key: \"editObjects\", label: \"Edit scenarios\""
+    }
+   ],
+   "expect": [
+    "protect_sheet_offers_editing_objects_and_scenarios"
    ]
   }
  ],
- "sha": "d84fdc473516cebb884dc6663441447102442ac8",
- "name": "goal-message"
+ "sha": "89e2ffbef4c9ac6573bf520a0b350f2502e733b2",
+ "name": "protect-dialog"
 }
