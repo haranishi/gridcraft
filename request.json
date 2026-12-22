@@ -1,43 +1,71 @@
 {
  "group": "engine",
- "suites": [],
- "checks": [],
+ "suites": [
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
+  ]
+ ],
+ "checks": [
+  [
+   "clippy",
+   "-p",
+   "gridcraft-engine",
+   "--all-targets",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  [
+   "fmt",
+   "--all",
+   "--",
+   "--check"
+  ],
+  [
+   "xtask",
+   "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
+  ]
+ ],
  "test": [
   "test",
   "-p",
   "gridcraft-engine",
   "--lib",
-  "sparkline"
+  "--",
+  "a_cut_leaves_the_notes"
  ],
  "breaks": [
   {
-   "name": "locked-cell-loses-it",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        if to != Some(cell) {\n            cx.require_cell_editable(sheet, sp.cell)?;\n        }\n",
+   "name": "not-checked",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "                cx.require_cell_editable(src_index, *c)?;\n",
    "new": "",
    "expect": [
-    "shifting_cells_loses_no_sparkline"
+    "cmd::edit::tests::a_cut_leaves_the_notes_of_locked_cells"
    ]
   },
   {
-   "name": "pushed-off-the-sheet",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "if to.is_none() && matches!(e, Edit::InsertCells { .. }) {",
-   "new": "if false && to.is_none() {",
+   "name": "all-cells-checked",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "                cx.require_cell_editable(src_index, *c)?;\n",
+   "new": "                if cx.before.sheet(src_index).is_some_and(|sh| sh.is_protected()) {\n                    return Err(EngineError::Other(format!(\"{c}\")));\n                }\n",
    "expect": [
-    "shifting_cells_loses_no_sparkline"
-   ]
-  },
-  {
-   "name": "moved-ones-are-not-checked",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "        if to != Some(cell) {",
-   "new": "        if to.is_none() {",
-   "expect": [
-    "shifting_cells_loses_no_sparkline"
+    "cmd::edit::tests::a_cut_leaves_the_notes_of_locked_cells"
    ]
   }
  ],
- "sha": "56e7eeb977041cc5a0ed5a6723a13cd652943a38",
- "name": "spark-move"
+ "sha": "a417d370faf27cbf268ddda0aef01f1a3b2c1654",
+ "name": "cut-note"
 }
