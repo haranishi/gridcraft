@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,121 +41,84 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "refused_click"
+  "gridcraft-engine",
+  "--lib",
+  "a_rule_checks_the_text"
  ],
  "breaks": [
   {
-   "name": "sort-ascending",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
-   "new": "let _ = app.run(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
+   "name": "original",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "    let v = if !input.is_empty() && wb.styles.get(wb.sheet(sheet)?.style_id(at)).num_fmt.as_str() == \"@\" {\n        Value::text(input)\n    } else {\n        gridcraft_core::parse::parse_input(input, wb.date_system).value\n    };\n    check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)\n",
+   "new": "    let v = gridcraft_core::parse::parse_input(input, wb.date_system).value;\n    check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)\n",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "sort-descending",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
-   "new": "let _ = app.run(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
+   "name": "apostrophe-counts",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "let text = if let Value::Text(t) = &v { t.as_ref() } else { input };",
+   "new": "let text = input;",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "clear-filter",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
-   "new": "let _ = app.run(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
+   "name": "apostrophe-counts-in-a-list",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "any(|x| x.eq_ignore_ascii_case(text)),\n        ValidationKind::Custom",
+   "new": "any(|x| x.eq_ignore_ascii_case(input)),\n        ValidationKind::Custom",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "apply-filter",
-   "file": "crates/ui-egui/src/grid/menus.rs",
-   "old": "app.run_or_alert(\"data.filterBy\", p);",
-   "new": "let _ = app.run(\"data.filterBy\", p);",
+   "name": "apostrophe-counts-in-the-length",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "let n = text.chars().count() as f64;",
+   "new": "let n = input.chars().count() as f64;",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "fill-handle",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
-   "new": "let _ = app.run(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "name": "number-in-a-text-cell-refused",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "_ => match gridcraft_core::parse::parse_input(input, wb.date_system).value.as_f64() {",
+   "new": "_ => match v.as_f64() {",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "checkbox",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
-   "new": "let _ = app.run(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
+   "name": "circles-type-the-text-again",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "Some(cell) if cell.formula.is_none() => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
+   "new": "Some(cell) if cell.formula.is_none() && false => check_value(&d.wb, sheet, c, cell.value.clone(), &text),",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "replace-silent",
-   "file": "crates/ui-egui/src/dialogs/find.rs",
-   "old": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),\n",
-   "new": "                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n                    Err(_) => {}\n",
+   "name": "nothing-typed-is-a-text",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "let v = if !input.is_empty() && wb.styles",
+   "new": "let v = if wb.styles",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   },
   {
-   "name": "replace-goes-on",
-   "file": "crates/ui-egui/src/dialogs/find.rs",
-   "old": "                match app.run(\"edit.replace\", p) {\n                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n",
-   "new": "                let done = app.run(\"edit.replace\", p);\n                let _ = app.run(\"edit.find\", base.clone());\n                match done {\n                    Ok(_) => {}\n",
+   "name": "longer-than-a-cell-holds",
+   "file": "crates/engine/src/cmd/data/validation.rs",
+   "old": "check_value(wb, sheet, at, gridcraft_core::cap_value(v), input)",
+   "new": "check_value(wb, sheet, at, v, input)",
    "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
-   ]
-  },
-  {
-   "name": "column-width",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
-   "new": "let _ = app.run(\"home.columnWidth\", json!({\"cols\": resize_targets(&sel.ranges, col, true), \"width\": w.round()}));",
-   "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
-   ]
-  },
-  {
-   "name": "row-height",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "app.run_or_alert(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
-   "new": "let _ = app.run(\"home.rowHeight\", json!({\"rows\": resize_targets(&sel.ranges, row, false), \"height\": h.round()}));",
-   "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
-   ]
-  },
-  {
-   "name": "column-width-while-down",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "let ok = app.session.run(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})).is_ok();",
-   "new": "app.run_or_alert(\"home.columnWidth\", json!({\"cols\": RangeRef::cols(col, col).a1(), \"width\": w.round()})); let ok = false;",
-   "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
-   ]
-  },
-  {
-   "name": "enter-closes-its-own-message",
-   "file": "crates/ui-egui/src/app.rs",
-   "old": "ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));",
-   "new": "",
-   "expect": [
-    "refused_clicks::a_refused_click_or_drag_says_why"
+    "a_rule_checks_the_text_that_a_code_is_kept_as"
    ]
   }
  ],
- "sha": "4e09869ede835c9fe349e367b2a1f92690ee3112",
- "name": "say-why"
+ "sha": "c2d2af3bdef913cb56ba7f900dc6382b19bd5f2a",
+ "name": "typed-text"
 }
