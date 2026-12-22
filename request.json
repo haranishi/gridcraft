@@ -1,18 +1,18 @@
 {
- "group": "engine",
+ "group": "ui-egui",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-engine"
+   "gridcraft-ui-egui"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-engine",
+   "gridcraft-ui-egui",
    "--all-targets",
    "--",
    "-D",
@@ -41,118 +41,85 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-engine",
-  "--lib",
-  "whole_rows_and_columns_are_formatted"
+  "gridcraft-ui-egui",
+  "--test",
+  "it",
+  "refused_click"
  ],
  "breaks": [
   {
-   "name": "crossing-cells-skipped",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                cells.extend(crossing_cells(sh, *r, differs)?);\n",
-   "new": "                let _ = crossing_cells(sh, *r, differs)?;\n",
+   "name": "sort-ascending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortAscending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "row-starts-plain",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let base = if by_rows { line_style(&sh.cols, MAX_COLS - 1).unwrap_or_default() } else { StyleId::default() };",
-   "new": "let base = StyleId::default();",
+   "name": "sort-descending",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
+   "new": "let _ = app.run(\"data.sortDescending\", json!({\"column\": col_to_letters(col)}));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "all-through-columns-only",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                if full_rows && full_cols {\n                    lines.extend(",
-   "new": "                if full_rows && full_cols && by_rows {\n                    lines.extend(",
+   "name": "clear-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
+   "new": "let _ = app.run(\"data.filterBy\", json!({\"column\": col_to_letters(col), \"clear\": true}));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "formatted-rows-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "sh.rows.iter().filter(|(_, i)| i.style.is_some_and(&differs)).map(|(n, _)| *n).collect()",
-   "new": "Vec::new()",
+   "name": "apply-filter",
+   "file": "crates/ui-egui/src/grid/menus.rs",
+   "old": "app.run_or_alert(\"data.filterBy\", p);",
+   "new": "let _ = app.run(\"data.filterBy\", p);",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "formatted-columns-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "(0..MAX_COLS).filter(|n| differs(line_style(&sh.cols, *n).unwrap_or_default())).collect()",
-   "new": "Vec::new()",
+   "name": "fill-handle",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
+   "new": "let _ = app.run(\"edit.autoFill\", json!({\"source\": src.a1(), \"target\": target.a1()}));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "rows-compare-the-old-formats",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (if by_rows { st != base } else { after(st) != st }) || guarded && flags(after(st)) != flags(st);",
+   "name": "checkbox",
+   "file": "crates/ui-egui/src/grid/interact.rs",
+   "old": "app.run_or_alert(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
+   "new": "let _ = app.run(\"cell.toggleCheckbox\", json!({\"cell\": c.a1()}));",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "unchanged-rows-count",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| (!by_rows || after(st) != after(base)) || guarded && flags(after(st)) != flags(st);",
+   "name": "replace-silent",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "Err(e) => app.message = Some((\"Find and Replace\".into(), crate::clean_error(&e))),",
+   "new": "Err(_) => {}",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
+    "refused_clicks::a_refused_click_says_why"
    ]
   },
   {
-   "name": "permissions-forgotten",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || false && guarded && flags(after(st)) != flags(st);",
+   "name": "replace-goes-on",
+   "file": "crates/ui-egui/src/dialogs/find.rs",
+   "old": "                match app.run(\"edit.replace\", p) {\n                    Ok(_) => _ = app.run(\"edit.find\", base.clone()),\n",
+   "new": "                let done = app.run(\"edit.replace\", p);\n                let _ = app.run(\"edit.find\", base.clone());\n                match done {\n                    Ok(_) => {}\n",
    "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "every-column-differs",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "let differs = |st: StyleId| after(st) != if by_rows { after(base) } else { st } || guarded && flags(after(st)) != flags(st);",
-   "new": "let differs = |st: StyleId| !by_rows || after(st) != after(base) || guarded && flags(after(st)) != flags(st);",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "no-limit",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "    if cells.len() > 4_000_000 {\n        return Err(bad(\"format\"",
-   "new": "    if cells.len() > 4_000_001 {\n        return Err(bad(\"format\"",
-   "expect": [
-    "whole_rows_and_columns_are_formatted_where_they_cross"
-   ]
-  },
-  {
-   "name": "tried-formats-count",
-   "file": "crates/engine/src/cmd/format.rs",
-   "old": "                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
-   "new": "                cache.extend(trial.iter().map(|(old, new)| (*old, *new)));\n                let after = |st: StyleId| trial.get(&st).copied().unwrap_or(st);\n",
-   "expect": [
-    "format_cells_warns_that_font_effects_are_not_drawn"
-   ],
-   "test": [
-    "test",
-    "-p",
-    "gridcraft-engine",
-    "--lib",
-    "format_cells_warns"
+    "refused_clicks::a_refused_click_says_why"
    ]
   }
  ],
- "sha": "33fcf7dcef08c362adba908c903bf9c960ed60f3",
- "name": "line-cross"
+ "sha": "47ed8123234af1edb313d5d4c3fd07600658b912",
+ "name": "say-why"
 }
