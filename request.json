@@ -1,18 +1,18 @@
 {
- "group": "ui-egui",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-ui-egui"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-ui-egui",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -41,59 +41,120 @@
  "test": [
   "test",
   "-p",
-  "gridcraft-ui-egui",
-  "--test",
-  "it",
-  "selection_scroll"
+  "gridcraft-engine",
+  "--lib",
+  "a_painted_format_unlocks"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/ui-egui/src/app/editing.rs",
-   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
-   "new": "",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "if unlocks_empty_cells((old, sh), (new, after)) {",
+   "new": "if false && unlocks_empty_cells((old, sh), (new, after)) {",
    "expect": [
-    "selection_scroll::an_edit_in_a_cell_out_of_view_scrolls_it_into_view",
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "formula-bar-moves-the-sheet",
-   "file": "crates/ui-egui/src/app/editing.rs",
-   "old": "        self.grid.ensure_visible |= !from_formula_bar;\n",
-   "new": "        self.grid.ensure_visible = true;\n",
+   "name": "columns-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
+   "new": "let unlocks = |_: Lock, c: Lock| c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]);",
    "expect": [
-    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "double-click-moves-the-sheet",
-   "file": "crates/ui-egui/src/grid/interact.rs",
-   "old": "            app.grid.ensure_visible = false;\n        } else {\n",
-   "new": "        } else {\n",
+   "name": "rows-only",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
+   "new": "let unlocks = |r: Lock, _: Lock| r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1]);",
    "expect": [
-    "selection_scroll::a_double_click_and_the_formula_bar_leave_the_view_where_it_is"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "range-instead-of-its-cell",
-   "file": "crates/ui-egui/src/grid/show.rs",
-   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
-   "new": "let target = app.editor.as_ref().and_then(|e| e.point_cell).unwrap_or(cell);",
+   "name": "lines-on-their-own",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
+   "new": "let unlocks = |r: Lock, c: Lock| (r.0.unwrap_or(default[0]) && !r.1.unwrap_or(default[1])) || (c.0.unwrap_or(default[0]) && !c.1.unwrap_or(default[1]));",
    "expect": [
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   },
   {
-   "name": "pointed-cell-not-followed",
-   "file": "crates/ui-egui/src/grid/show.rs",
-   "old": "let target = app.editor.as_ref().filter(|e| e.point_anchor.is_some()).and_then(|e| e.point_cell).unwrap_or(cell);",
-   "new": "let target = cell;",
+   "name": "column-outranks-row",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
+   "new": "let unlocks = |r: Lock, c: Lock| c.0.or(r.0).unwrap_or(default[0]) && !c.1.or(r.1).unwrap_or(default[1]);",
    "expect": [
-    "selection_scroll::autosum_shows_its_cell_until_another_one_is_pointed_at"
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "was-unlocked-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "let unlocks = |r: Lock, c: Lock| r.0.or(c.0).unwrap_or(default[0]) && !r.1.or(c.1).unwrap_or(default[1]);",
+   "new": "let unlocks = |r: Lock, c: Lock| !r.1.or(c.1).unwrap_or(default[1]);",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "unformatted-always-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
+   "new": "u64::from(all)",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "unformatted-never-there",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "u64::from(all).saturating_sub(lines.len() as u64)",
+   "new": "u64::from(all).saturating_sub(u64::MAX)",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "default-always-locked",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "[old.0, new.0].map(|wb| wb.styles.get(gridcraft_model::StyleId::DEFAULT).protection.locked)",
+   "new": "[old.0, new.0].map(|_| true)",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "own-formats-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
+   "new": "let _ = had;\n    unlocked > 0",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "format-that-is-gone-ignored",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
+   "new": "let _ = had;\n    unlocked > new.1.cells.iter().filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
+   ]
+  },
+  {
+   "name": "every-cell-had-a-format",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).filter(|(c, _)| unlocks(row(c.row), col(c.col))).count() as u64",
+   "new": "unlocked > 0 && unlocked > new.1.cells.iter().chain(had).count() as u64",
+   "expect": [
+    "a_painted_format_unlocks_no_row_or_column_of_a_protected_sheet"
    ]
   }
  ],
- "sha": "8b3051c60350b24a7e3bf756d52b776f39674924",
- "name": "edit-in-view"
+ "sha": "55322a88dcd7a80ef73c1552c9d6779774b89b69",
+ "name": "line-locks"
 }
