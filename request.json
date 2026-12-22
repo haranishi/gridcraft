@@ -1,18 +1,34 @@
 {
- "group": "functions",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-formula"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-calc"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-formula",
+   "-p",
+   "gridcraft-calc",
+   "-p",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,104 +43,162 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
+  "--no-fail-fast",
   "-p",
-  "gridcraft-functions",
-  "--lib"
+  "gridcraft-formula",
+  "-p",
+  "gridcraft-calc",
+  "-p",
+  "gridcraft-engine",
+  "--",
+  "unquoted",
+  "stacking_"
  ],
  "breaks": [
   {
    "name": "original",
    "edits": [
     {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
-     "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),"
+     "file": "crates/formula/src/lexer.rs",
+     "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+     "new": "matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark)"
     },
     {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "(Some(l), None) => l,",
-     "new": "(Some(l), _) => l,"
-    },
-    {
-     "file": "crates/functions/src/criteria.rs",
-     "old": "pattern: rest.contains(['*', '?'])",
-     "new": "pattern: true"
-    },
-    {
-     "file": "crates/functions/src/database.rs",
-     "old": "return format!(\"{}*\", s.replace('~', \"~~\"));",
-     "new": "return format!(\"{s}*\");"
-    },
-    {
-     "file": "crates/functions/src/database.rs",
-     "old": "let s = if escapes(s) {",
-     "new": "let s = if s.is_empty() {"
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
     }
    ],
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "database::tests::criteria_with_tildes",
-    "criteria::tests::wildcards"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter",
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
    ]
   },
   {
-   "name": "trailing-tilde-literal",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "'~' => out.extend(it.next().map(lower_char).map(Tok::Char)),",
-   "new": "'~' => out.push(Tok::Char(it.next().map_or('~', lower_char))),",
+   "name": "name-read-but-span-joined-to-a-row",
+   "edits": [
+    {
+     "file": "crates/calc/src/eval/call.rs",
+     "old": "matches!(spec.name, \"VSTACK\" | \"HSTACK\")",
+     "new": "matches!(spec.name, \"-\")"
+    }
+   ],
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "criteria::tests::wildcards"
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet",
+    "xlsx_formula_with_an_unquoted_span_of_punctuated_sheet_names_calculates_and_round_trips"
    ]
   },
   {
-   "name": "dotted-i-folds",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "(Some(l), None) => l,",
-   "new": "(Some(l), _) => l,",
+   "name": "a-space-in-a-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "!c.is_ascii() && !c.is_whitespace() && !c.is_control()",
+   "new": "!c.is_ascii() && !c.is_control()",
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i",
-    "lookups_read_tildes_as_escapes",
-    "find_search",
-    "criteria::tests::wildcards"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
    ]
   },
   {
-   "name": "tilde-makes-a-pattern",
-   "file": "crates/functions/src/criteria.rs",
-   "old": "rest.contains(['*', '?'])",
-   "new": "rest.contains(['*', '?', '~'])",
+   "name": "rest-of-an-external-name",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "if new_name {",
+   "new": "if new_name || starts_sheet_name(other) {",
    "expect": [
-    "criteria_with_tildes_and_dotted_capital_i"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
    ]
   },
   {
-   "name": "database-tilde-escapes-the-star",
-   "file": "crates/functions/src/database.rs",
-   "old": "let s = if escapes(s) {",
-   "new": "let s = if s.is_empty() {",
+   "name": "last-name-of-a-span",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-formula",
+    "--lib",
+    "unquoted"
+   ],
+   "file": "crates/formula/src/lexer.rs",
+   "old": "(is_word_char(c) || (local && starts_sheet_name(c)))",
+   "new": "is_word_char(c)",
    "expect": [
-    "database::tests::criteria_with_tildes"
+    "unquoted_sheet_names_hold_any_character_that_is_no_delimiter"
    ]
   },
   {
-   "name": "escaped-star-taken-for-a-wildcard",
-   "file": "crates/functions/src/database.rs",
-   "old": "s.strip_suffix('*').is_some_and(|before| !escapes(before))",
-   "new": "s.ends_with('*')",
+   "name": "an-error-ends-the-stack",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-calc",
+    "--lib",
+    "stacking_"
+   ],
+   "file": "crates/calc/src/eval/call.rs",
+   "old": "if area.range.is_single() { Value::from(Array::scalar(value)) } else { value }",
+   "new": "value",
    "expect": [
-    "database::tests::criteria_with_tildes"
+    "stacking_a_span_of_sheets_stacks_the_block_of_each_sheet"
+   ]
+  },
+  {
+   "name": "each-area-counts-as-an-argument",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-calc",
+    "--lib",
+    "stacking_"
+   ],
+   "file": "crates/calc/src/eval/call.rs",
+   "old": "spec.accepts(args.len()) {",
+   "new": "spec.accepts(evaluated.len()) {",
+   "expect": [
+    "stacking_more_sheets_than_a_function_takes_arguments"
+   ]
+  },
+  {
+   "name": "no-limit-on-arguments",
+   "test": [
+    "test",
+    "-p",
+    "gridcraft-calc",
+    "--lib",
+    "stacking_"
+   ],
+   "file": "crates/calc/src/eval/call.rs",
+   "old": " && spec.accepts(args.len()) {",
+   "new": " {",
+   "expect": [
+    "stacking_more_sheets_than_a_function_takes_arguments"
    ]
   }
  ],
- "sha": "e4604e92aca9012db4ee00c40a9b959982c7fb42",
- "name": "wildcard-tilde"
+ "sha": "c2d4e90da5501430dc43dae133433027286cf1e3",
+ "name": "sheet-name"
 }
