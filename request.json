@@ -44,109 +44,92 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "link"
+  "pivot"
  ],
  "breaks": [
   {
-   "name": "own-underline-goes",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) =>",
-   "new": "(true, false) =>",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "look-stays-without-the-formula",
-   "file": "crates/engine/src/links.rs",
-   "old": "(true, false) if look(style) == (HYPERLINK_COLOR, HYPERLINK_UNDERLINE) => remove_hyperlink_style(wb, style, inherited),",
+   "name": "cells-shift-without-it",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    super::pivot::shift_reports(sh, e);\n",
    "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "own-colour-is-overwritten",
-   "file": "crates/engine/src/links.rs",
-   "old": "(false, true) if look(style) == look(StyleId::DEFAULT) =>",
-   "new": "(false, true) =>",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "text-format-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "if fmt_is_text || !input.starts_with('=') {",
-   "new": "if !input.starts_with('=') {",
-   "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
-   ]
-  },
-  {
-   "name": "clear-contents-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit.rs",
-   "old": "cell.style = crate::links::typed_style(&mut cx.wb, sheet, *c, None);",
+   "name": "cut-moves-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
    "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "number-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: crate::links::typed_style(&mut cx.wb, sheet, at, None),",
-   "new": "                        value: Value::number(n.as_f64().unwrap_or(0.0)),\n                        formula: None,\n                        style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(),",
+   "name": "other-sheet-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
+   "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "boolean-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "Some(Cell { value: Value::Bool(*b), formula: None, style: crate::links::typed_style(&mut cx.wb, sheet, at, None), py: None })",
-   "new": "Some(Cell { value: Value::Bool(*b), formula: None, style: cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default(), py: None })",
+   "name": "part-of-a-report-counts",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": ".filter(|to| (to.height(), to.width()) == (from.height(), from.width()))",
+   "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "text-as-given-keeps-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let mut style = crate::links::typed_style(&mut cx.wb, sheet, at, None);",
-   "new": "let mut style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();",
+   "name": "anchor-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "    pt.anchor = shift(pt.anchor);\n",
+   "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "array-neighbours-keep-the-look",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = crate::links::typed_style(&mut cx.wb, sheet, c, None);",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();",
+   "name": "area-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "    pt.last_range = pt.last_range.map(|r| RangeRef::new(shift(r.start), shift(r.end)));\n",
+   "new": "",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "fill-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, at));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(at));",
+   "name": "source-of-the-old-sheet",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "pt.source = pv::range_text(&sh.name, range);",
+   "new": "let _ = pv::range_text(&sh.name, range);",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
    ]
   },
   {
-   "name": "array-constant-reuses-by-style",
-   "file": "crates/engine/src/cmd/edit/cell.rs",
-   "old": "let style = cx.wb.sheet(sheet).map(|sh| crate::links::typed_over(sh, c));",
-   "new": "let style = cx.wb.sheet(sheet).map(|sh| sh.style_id(c));",
+   "name": "name-taken-there",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "            pt.name = next_pivot_name(wb);\n",
+   "new": "            let _ = next_pivot_name(wb);\n",
    "expect": [
-    "tests::a_typed_link_formula_looks_like_a_link"
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "chart-link-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
+   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
    ]
   }
  ],
- "sha": "22b45b301bbff1c1e630f760484a94698e7b17b5",
- "name": "link-look"
+ "sha": "a802bbf514c88d8b6dc8ca9333b385a2aa368e63",
+ "name": "pivot-move"
 }
