@@ -201,14 +201,14 @@ fn guessed_range(sh: &gridcraft_model::sheet::Sheet, at: CellRef) -> Option<Rang
 fn auto_sum(s: &mut Session, p: &Json) -> Result<Json> {
     let func = str_param(p, "function").unwrap_or("SUM").to_ascii_uppercase();
     let d = s.doc()?;
-    let sh = d.wb.active().ok_or(EngineError::NoDocument)?;
-    let sel = match str_param(p, "range") {
-        Some(_) => target_range(s, p)?,
-        None => d.selection.current(),
+    // A range can be on another sheet; the selection is on the active one.
+    let (sheet, sel) = match str_param(p, "range") {
+        Some(_) => (target_sheet(s, p)?, target_range(s, p)?),
+        None => (d.wb.active_sheet(), d.selection.current()),
     };
+    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
     if !sel.is_single() {
         let Some(writes) = selection_totals(sh, sel, &func)? else { return ok() };
-        let sheet = d.wb.active_sheet();
         edit(s, |cx| {
             // The totals are entered as typed formulas are (one cell goes through `cell.set`).
             cx.entry = true;
@@ -234,7 +234,7 @@ fn auto_sum(s: &mut Session, p: &Json) -> Result<Json> {
         s.ui_requests.push(crate::UiRequest::EditCell(Some(text.clone())));
         return Ok(json!({"formula": text}));
     }
-    s.execute("cell.set", json!({"cell": at.a1(), "input": text}))?;
+    s.execute("cell.set", json!({"sheet": sheet, "cell": at.a1(), "input": text}))?;
     Ok(json!({"formula": text}))
 }
 
