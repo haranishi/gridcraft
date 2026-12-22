@@ -44,46 +44,138 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "an_array_parameter_takes_nothing_else"
+  "pivot"
  ],
  "breaks": [
   {
-   "name": "passed-over",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        Some(_) => Err(bad(cmd, format!(\"`{key}` must be an array\"))),\n",
-   "new": "        Some(_) if cmd.is_empty() => Err(bad(cmd, key)),\n        Some(_) => Ok(None),\n",
-   "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
-   ]
-  },
-  {
-   "name": "null-refused",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "        None | Some(Json::Null) => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
-   "new": "        None => Ok(None),\n        Some(Json::Array(items)) => Ok(Some(items)),\n",
-   "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
-   ]
-  },
-  {
-   "name": "one-field-refused",
-   "file": "crates/engine/src/cmd/pivot/create.rs",
-   "old": "        Some(Json::String(s)) => Ok(vec![Json::String(s.clone())]),\n",
+   "name": "cells-shift-without-it",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    super::pivot::shift_reports(sh, e);\n",
    "new": "",
    "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
+    "cmd::pivot::tests::a_report_that_loses_or_gets_cells_has_another_area"
    ]
   },
   {
-   "name": "read-after-installing",
-   "file": "crates/engine/src/cmd/data/filter.rs",
-   "old": "    } else if let Some(vals) = listed {\n",
-   "new": "    } else if let Some(vals) = list_param(p, \"data.filterBy\", \"values\")? {\n",
+   "name": "cut-moves-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::shift_reports(cx.sheet_mut(dest_sheet)?, &e);",
+   "new": "",
    "expect": [
-    "tests::an_array_parameter_takes_nothing_else"
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "other-sheet-without-it",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "crate::cmd::pivot::move_reports_to_sheet(&mut cx.wb, (src_index, dest_sheet), src, at);",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "anchor-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.anchor = pt.anchor.offset_clamped(rows, cols);\n",
+   "new": "        let _ = (rows, cols);\n",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "area-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.last_range = pt.last_range.and(to);\n",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_moved_report_takes_its_pivot_table_along",
+    "cmd::pivot::tests::a_report_that_loses_or_gets_cells_has_another_area"
+   ]
+  },
+  {
+   "name": "deleted-report-keeps-its-area",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.last_range = pt.last_range.and(to);\n",
+   "new": "        pt.last_range = pt.last_range.map(|r| to.unwrap_or(r));\n",
+   "expect": [
+    "cmd::pivot::tests::a_report_that_loses_or_gets_cells_has_another_area"
+   ]
+  },
+  {
+   "name": "old-size-kept",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.last_range = pt.last_range.and(to);\n",
+   "new": "        let size = (i64::from(from.height()) - 1, i64::from(from.width()) - 1);\n        pt.last_range = pt.last_range.and(to).map(|t| RangeRef::new(t.start, t.start.offset_clamped(size.0, size.1)));\n",
+   "expect": [
+    "cmd::pivot::tests::a_report_that_loses_or_gets_cells_has_another_area"
+   ]
+  },
+  {
+   "name": "values-stay",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "            move_value_cells(pt, from, |c| map(RangeRef::cell(c)).map(|r| r.start));\n",
+   "new": "            let _ = map(from);\n",
+   "expect": [
+    "cmd::pivot::tests::a_report_that_loses_or_gets_cells_has_another_area"
+   ]
+  },
+  {
+   "name": "other-sheet-area-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.last_range = pt.last_range.map(|r| RangeRef::new(moved(r.start), moved(r.end)));\n",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "other-sheet-anchor-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "        pt.anchor = moved(pt.anchor);\n",
+   "new": "",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "source-of-the-old-sheet",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "pt.source = pv::range_text(&sh.name, range);",
+   "new": "let _ = pv::range_text(&sh.name, range);",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "name-taken-there",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "            pt.name = next_pivot_name(wb);\n",
+   "new": "            let _ = next_pivot_name(wb);\n",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "chart-link-stays",
+   "file": "crates/engine/src/cmd/pivot/moves.rs",
+   "old": "c.pivot = Some(pv::chart_link(&new_sheet, &pt.name));",
+   "new": "let _ = (&c, pv::chart_link(&new_sheet, &pt.name));",
+   "expect": [
+    "cmd::pivot::tests::a_report_moved_to_another_sheet_takes_its_pivot_table_along"
+   ]
+  },
+  {
+   "name": "lines-without-values",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "                super::pivot::move_value_cells(pt, o, map_cell);\n",
+   "new": "                let _ = (o, &map_cell);\n",
+   "expect": [
+    "cmd::pivot::tests::getpivotdata_follows_rows_and_columns_edited_inside_the_report"
    ]
   }
  ],
- "sha": "0da2a73016230d83b1dda36703a349f450c099cc",
- "name": "list-params"
+ "sha": "701122c02f615fd92a3f818f782e4aae7d79635b",
+ "name": "pivot-move"
 }
