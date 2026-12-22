@@ -1,18 +1,18 @@
 {
- "group": "functions",
+ "group": "engine",
  "suites": [
   [
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-functions"
+   "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
    "-p",
-   "gridcraft-functions",
+   "gridcraft-engine",
    "--all-targets",
    "--",
    "-D",
@@ -27,53 +27,84 @@
   [
    "xtask",
    "layers"
+  ],
+  [
+   "xtask",
+   "parity",
+   "--check"
+  ],
+  [
+   "xtask",
+   "i18n-report"
   ]
  ],
  "test": [
   "test",
   "-p",
-  "gridcraft-functions",
+  "gridcraft-engine",
   "--lib",
-  "odd_"
+  "--",
+  "_sheet",
+  "clear_rules"
  ],
  "breaks": [
   {
    "name": "original",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "    if regular.pcd != first {",
-   "new": "    if false && regular.pcd != first {",
+   "edits": [
+    {
+     "file": "crates/engine/src/cmd.rs",
+     "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet name or zero-based index: `{v}`\")));\n        }\n",
+     "new": ""
+    },
+    {
+     "file": "crates/engine/src/cmd/extra/chart.rs",
+     "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
+     "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,"
+    }
+   ],
    "expect": [
-    "odd_first_coupon_must_be_on_the_maturity_schedule"
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
    ]
   },
   {
-   "name": "same-day-of-month",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "    if regular.pcd != first {",
-   "new": "    if ymd(sys, mat)?.2 != ymd(sys, first)?.2 {",
+   "name": "only-numbers",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "new": "        if v.is_number() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
    "expect": [
-    "odd_first_coupon_must_be_on_the_maturity_schedule"
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes"
    ]
   },
   {
-   "name": "one-day-slack",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "    if regular.pcd != first {",
-   "new": "    if (regular.pcd - first).abs() > 1.0 {",
+   "name": "null-refused",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "        if !v.is_null() {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
+   "new": "        {\n            return Err(bad(\"sheet\", format!(\"not a sheet",
    "expect": [
-    "odd_first_coupon_must_be_on_the_maturity_schedule"
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
    ]
   },
   {
-   "name": "annual-steps",
-   "file": "crates/functions/src/financial/securities.rs",
-   "old": "    if regular.pcd != first {",
-   "new": "    if coupons(sys, first, mat, 1.0)?.pcd != first {",
+   "name": "clear-rules-boolean",
+   "file": "crates/engine/src/cmd/insert/cond_format.rs",
+   "old": "let sheet = target_sheet(s, &named)?;",
+   "new": "let sheet = target_sheet(s, p)?;",
    "expect": [
-    "odd_first_coupon_must_be_on_the_maturity_schedule"
+    "clear_rules_preserves_disjoint_rules_and_retains_entire_sheet_clear"
+   ]
+  },
+  {
+   "name": "chart-move-text-only",
+   "file": "crates/engine/src/cmd/extra/chart.rs",
+   "old": "        None | Some(Json::Null) => None,\n        Some(_) => Some(target_sheet(s, p)?),",
+   "new": "        Some(Json::String(_)) => Some(target_sheet(s, p)?),\n        _ => None,",
+   "expect": [
+    "a_sheet_that_names_no_sheet_is_refused_and_nothing_changes",
+    "a_null_sheet_is_the_active_sheet_and_an_index_names_one"
    ]
   }
  ],
- "sha": "4bd5ab22ce68e48084375900bedef32439eab84c",
- "name": "odd-first"
+ "sha": "11f1aa857a561fbd54e6700e7226022d044fe019",
+ "name": "sheet-param"
 }
