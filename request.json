@@ -106,17 +106,16 @@
    "old": "        wb.watch_changes.0.extend(changes);\n",
    "new": "        let _ = changes;\n",
    "expect": [
-    "tests::watch_list_changes_outlast_an_undone_move",
-    "tests::undo_and_redo_keep_the_watch_window_list"
+    "tests::watch_list_changes_outlast_an_undone_move"
    ]
   },
   {
    "name": "undo-keeps-the-moved-list",
    "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "    let mut list = watches(to);\n",
-   "new": "    let mut list = watches(from);\n",
+   "old": "        let mut list = watches(to).unwrap_or_default();\n",
+   "new": "        let mut list = watches(from).unwrap_or_default();\n",
    "expect": [
-    "tests::watch_list_changes_outlast_an_undone_move"
+    "tests::a_watch_follows_its_cell"
    ]
   },
   {
@@ -129,6 +128,6 @@
    ]
   }
  ],
- "sha": "add645c006d1ea1cdf566c5f656878a0cbe4122b",
+ "sha": "6c2f6ec06d65157e53cf025d317c155f315d0b86",
  "name": "watch-cells"
 }
