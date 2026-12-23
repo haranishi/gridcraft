@@ -42,49 +42,75 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--test",
-  "it",
+  "--lib",
   "--",
-  "custom_view"
+  "print"
  ],
  "breaks": [
   {
-   "name": "views-stay-put",
-   "file": "crates/engine/src/cmd.rs",
-   "old": "    extra::move_custom_views(&d.wb, &mut wb);\n",
+   "name": "breaks-stay",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    *breaks = breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(|line| (1..end).contains(line)).collect();\n",
+   "new": "    let _ = end;\n",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "deleted-line-loses-its-break",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(",
+   "new": "breaks.iter().filter_map(|line| map_line(*line)).filter(",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "break-above-the-first-line",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "(1..end).contains(line)",
+   "new": "(0..end).contains(line)",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "break-past-the-sheet",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "(1..end).contains(line)",
+   "new": "{ let _ = end; *line > 0 }",
+   "expect": [
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+   ]
+  },
+  {
+   "name": "two-breaks-on-one-line",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    breaks.dedup();\n",
    "new": "",
    "expect": [
-    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
    ]
   },
   {
-   "name": "deleted-sheets-view-stays",
-   "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "        place.is_some()\n",
-   "new": "        true\n",
+   "name": "rows-for-columns",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "let (breaks, end) = if axis == Axis::Rows {",
+   "new": "let (breaks, end) = if axis != Axis::Rows {",
    "expect": [
-    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
    ]
   },
   {
-   "name": "place-not-updated",
-   "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "            view[\"sheet\"] = json!(i);\n",
-   "new": "            let _ = i;\n",
+   "name": "left-out-of-order",
+   "file": "crates/engine/src/cmd/sheet.rs",
+   "old": "    breaks.sort_unstable();\n",
+   "new": "",
    "expect": [
-    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
-   ]
-  },
-  {
-   "name": "only-when-the-count-changes",
-   "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "    if before.sheets.iter().map(|sh| sh.uid.get()).eq(after.sheets.iter().map(|sh| sh.uid.get())) {",
-   "new": "    if before.sheets.len() == after.sheets.len() {",
-   "expect": [
-    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
+    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
    ]
   }
  ],
- "sha": "7ddd0e624600bcd163415145f7998cdf4f45b13e",
- "name": "view-sheets"
+ "sha": "f634c0fd9ccc318de14d1a262ed9234a7e92518b",
+ "name": "page-breaks"
 }
