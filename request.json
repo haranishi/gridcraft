@@ -5,12 +5,20 @@
    "test",
    "--no-fail-fast",
    "-p",
+   "gridcraft-model"
+  ],
+  [
+   "test",
+   "--no-fail-fast",
+   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
+   "-p",
+   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -44,64 +52,83 @@
   "gridcraft-engine",
   "--lib",
   "--",
-  "print"
+  "watch"
  ],
  "breaks": [
   {
-   "name": "breaks-stay",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    *breaks = breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(|line| (1..end).contains(line)).collect();\n",
-   "new": "    let _ = end;\n",
-   "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
-   ]
-  },
-  {
-   "name": "deleted-line-loses-its-break",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "breaks.iter().map(|line| map_line(*line).unwrap_or(at)).filter(",
-   "new": "breaks.iter().filter_map(|line| map_line(*line)).filter(",
-   "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
-   ]
-  },
-  {
-   "name": "break-above-the-first-line",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "(1..end).contains(line)",
-   "new": "(0..end).contains(line)",
-   "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
-   ]
-  },
-  {
-   "name": "break-past-the-sheet",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "(1..end).contains(line)",
-   "new": "{ let _ = end; *line > 0 }",
-   "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
-   ]
-  },
-  {
-   "name": "two-breaks-on-one-line",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "    breaks.dedup();\n",
+   "name": "edits-leave-watches",
+   "file": "crates/engine/src/cmd/edit/paste_special.rs",
+   "old": "    crate::cmd::extra::move_watches(wb, &adjust_all);\n",
    "new": "",
    "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+    "tests::a_watch_follows_its_cell"
    ]
   },
   {
-   "name": "rows-for-columns",
-   "file": "crates/engine/src/cmd/sheet.rs",
-   "old": "let (breaks, end) = if axis == Axis::Rows {",
-   "new": "let (breaks, end) = if axis != Axis::Rows {",
+   "name": "delete-sheet-leaves-watches",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "        crate::cmd::extra::move_watches(&mut cx.wb, &|_, e| gridcraft_formula::adjust::delete_sheet(e, &name, &order));\n",
+   "new": "",
    "expect": [
-    "cmd::print::tests::manual_breaks_follow_inserted_and_deleted_lines"
+    "tests::a_watch_follows_its_cell"
+   ]
+  },
+  {
+   "name": "rename-leaves-watches",
+   "file": "crates/engine/src/cmd/sheet/tabs.rs",
+   "old": "        crate::cmd::extra::move_watches(&mut cx.wb, &|_, e| gridcraft_formula::adjust::rename_sheet(e, &old, &name));\n",
+   "new": "",
+   "expect": [
+    "tests::a_watch_follows_its_cell"
+   ]
+  },
+  {
+   "name": "deleted-cell-stays",
+   "file": "crates/engine/src/cmd/extra/window.rs",
+   "old": "            Ok(Expr::Error(_)) => {}\n",
+   "new": "",
+   "expect": [
+    "tests::a_watch_follows_its_cell"
+   ]
+  },
+  {
+   "name": "missing-sheet-shows-the-active-one",
+   "file": "crates/engine/src/cmd/extra/window.rs",
+   "old": "sheet.map_or(Some(d.wb.active_sheet()), |n| d.wb.sheet_index(&n))",
+   "new": "sheet.and_then(|n| d.wb.sheet_index(&n)).or(Some(d.wb.active_sheet()))",
+   "expect": [
+    "tests::watch_list_changes_outlast_an_undone_move"
+   ]
+  },
+  {
+   "name": "undo-forgets-list-changes",
+   "file": "crates/engine/src/cmd/extra/window.rs",
+   "old": "        wb.watch_changes.0.extend(changes);\n",
+   "new": "        let _ = changes;\n",
+   "expect": [
+    "tests::watch_list_changes_outlast_an_undone_move",
+    "tests::undo_and_redo_keep_the_watch_window_list"
+   ]
+  },
+  {
+   "name": "undo-keeps-the-moved-list",
+   "file": "crates/engine/src/cmd/extra/window.rs",
+   "old": "    let mut list = watches(to);\n",
+   "new": "    let mut list = watches(from);\n",
+   "expect": [
+    "tests::watch_list_changes_outlast_an_undone_move"
+   ]
+  },
+  {
+   "name": "changes-done-twice",
+   "file": "crates/engine/src/cmd/extra/window.rs",
+   "old": "    wb.watch_changes = from.watch_changes.clone();\n",
+   "new": "",
+   "expect": [
+    "tests::watch_list_changes_outlast_an_undone_move"
    ]
   }
  ],
- "sha": "de5056e42129a2295e8a26b5213ba17ebac2cbe4",
- "name": "page-breaks"
+ "sha": "add645c006d1ea1cdf566c5f656878a0cbe4122b",
+ "name": "watch-cells"
 }
