@@ -5,20 +5,12 @@
    "test",
    "--no-fail-fast",
    "-p",
-   "gridcraft-model"
-  ],
-  [
-   "test",
-   "--no-fail-fast",
-   "-p",
    "gridcraft-engine"
   ]
  ],
  "checks": [
   [
    "clippy",
-   "-p",
-   "gridcraft-model",
    "-p",
    "gridcraft-engine",
    "--all-targets",
@@ -50,84 +42,49 @@
   "test",
   "-p",
   "gridcraft-engine",
-  "--lib",
+  "--test",
+  "it",
   "--",
-  "watch"
+  "custom_view"
  ],
  "breaks": [
   {
-   "name": "edits-leave-watches",
-   "file": "crates/engine/src/cmd/edit/paste_special.rs",
-   "old": "    crate::cmd::extra::move_watches(wb, &adjust_all);\n",
+   "name": "views-stay-put",
+   "file": "crates/engine/src/cmd.rs",
+   "old": "    extra::move_custom_views(&d.wb, &mut wb);\n",
    "new": "",
    "expect": [
-    "tests::a_watch_follows_its_cell"
+    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
    ]
   },
   {
-   "name": "delete-sheet-leaves-watches",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "        crate::cmd::extra::move_watches(&mut cx.wb, &|_, e| gridcraft_formula::adjust::delete_sheet(e, &name, &order));\n",
-   "new": "",
-   "expect": [
-    "tests::a_watch_follows_its_cell"
-   ]
-  },
-  {
-   "name": "rename-leaves-watches",
-   "file": "crates/engine/src/cmd/sheet/tabs.rs",
-   "old": "        crate::cmd::extra::move_watches(&mut cx.wb, &|_, e| gridcraft_formula::adjust::rename_sheet(e, &old, &name));\n",
-   "new": "",
-   "expect": [
-    "tests::a_watch_follows_its_cell"
-   ]
-  },
-  {
-   "name": "deleted-cell-stays",
+   "name": "deleted-sheets-view-stays",
    "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "            Ok(Expr::Error(_)) => {}\n",
-   "new": "",
+   "old": "        place.is_some()\n",
+   "new": "        true\n",
    "expect": [
-    "tests::a_watch_follows_its_cell"
+    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
    ]
   },
   {
-   "name": "missing-sheet-shows-the-active-one",
+   "name": "place-not-updated",
    "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "sheet.map_or(Some(d.wb.active_sheet()), |n| d.wb.sheet_index(&n))",
-   "new": "sheet.and_then(|n| d.wb.sheet_index(&n)).or(Some(d.wb.active_sheet()))",
+   "old": "            view[\"sheet\"] = json!(i);\n",
+   "new": "            let _ = i;\n",
    "expect": [
-    "tests::watch_list_changes_outlast_an_undone_move"
+    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
    ]
   },
   {
-   "name": "undo-forgets-list-changes",
+   "name": "only-when-the-count-changes",
    "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "        wb.watch_changes.0.extend(changes);\n",
-   "new": "        let _ = changes;\n",
+   "old": "    if before.sheets.iter().map(|sh| sh.uid.get()).eq(after.sheets.iter().map(|sh| sh.uid.get())) {",
+   "new": "    if before.sheets.len() == after.sheets.len() {",
    "expect": [
-    "tests::watch_list_changes_outlast_an_undone_move"
-   ]
-  },
-  {
-   "name": "undo-keeps-the-moved-list",
-   "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "        let mut list = watches(to).unwrap_or_default();\n",
-   "new": "        let mut list = watches(from).unwrap_or_default();\n",
-   "expect": [
-    "tests::a_watch_follows_its_cell"
-   ]
-  },
-  {
-   "name": "changes-done-twice",
-   "file": "crates/engine/src/cmd/extra/window.rs",
-   "old": "    wb.watch_changes = from.watch_changes.clone();\n",
-   "new": "",
-   "expect": [
-    "tests::watch_list_changes_outlast_an_undone_move"
+    "custom_view_freeze::a_custom_view_stays_with_its_sheet"
    ]
   }
  ],
- "sha": "6c2f6ec06d65157e53cf025d317c155f315d0b86",
- "name": "watch-cells"
+ "sha": "7ddd0e624600bcd163415145f7998cdf4f45b13e",
+ "name": "view-sheets"
 }
