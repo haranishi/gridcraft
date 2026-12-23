@@ -442,6 +442,7 @@ pub(crate) fn commit<R>(d: &mut DocState, f: impl FnOnce(&mut Ctx) -> Result<R>)
     };
     let r = f(&mut ctx)?;
     let Ctx { mut wb, mut changed, structural, recalc_all, mut fit_rows, protection_checked, edits, rebuild_deps, grown, filter_resorts, .. } = ctx;
+    extra::move_custom_views(&d.wb, &mut wb);
     // Equations whose source changed (or that arrived without a layout, as from a paste) are
     // laid out here, so painting only ever reads the cache.
     wb.refresh_equations();
