@@ -232,11 +232,11 @@ fn a_watch_list_change_recalculates_the_formulas_reading_its_name_through_indire
     check_step(&s, "before any Watch Window change", &watched(&five, set.clone()));
     step(&mut s, "formulas.watchWindow", json!({"add": "Sheet1!B1"}), &text, set.clone());
     step(&mut s, "edit.undo", json!({}), &text, unset.clone());
-    // Undo carries the range into a workbook without the name; removing an entry replaces the
+    // Undo restores a workbook that holds the range as well; removing an entry replaces the
     // range by the list, and redo carries that list into a workbook that held the range.
     let mut s = watch_text_session(false);
-    s.execute("cell.set", json!({"cell": "Y1", "input": "1"})).unwrap();
     carry_watch_range(&mut s);
+    s.execute("cell.set", json!({"cell": "Y1", "input": "1"})).unwrap();
     check_step(&s, "before the undo", &watched(&five, set.clone()));
     step(&mut s, "edit.undo", json!({}), &five, unset.clone());
     step(&mut s, "formulas.watchWindow", json!({"remove": "Sheet1!B1"}), &text, unset);
